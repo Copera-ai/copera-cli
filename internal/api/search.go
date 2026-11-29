@@ -42,7 +42,7 @@ type GlobalSearchHit struct {
 	ContentType string `json:"contentType,omitempty"`
 
 	// todoItem
-	Completed bool  `json:"completed,omitempty"`
+	Completed bool   `json:"completed,omitempty"`
 	List      string `json:"list,omitempty"`
 	DueDate   int64  `json:"dueDate,omitempty"`
 
