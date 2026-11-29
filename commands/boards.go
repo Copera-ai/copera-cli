@@ -25,6 +25,7 @@ func newBoardsCmd(cli *CLI) *cobra.Command {
 		newBoardsUpdateCmd(cli),
 		newBoardsDeleteCmd(cli),
 		newBoardsParticipantsCmd(cli),
+		newBoardsAccessCmd(cli),
 	)
 	return cmd
 }
@@ -606,18 +607,22 @@ func newBoardsParticipantsCmd(cli *CLI) *cobra.Command {
 	cmd.AddCommand(
 		newBoardsParticipantsAddCmd(cli),
 		newBoardsParticipantsRemoveCmd(cli),
+		newBoardsParticipantsSetRoleCmd(cli),
 	)
 	return cmd
 }
 
 func newBoardsParticipantsAddCmd(cli *CLI) *cobra.Command {
-	var flagBoard string
+	var flagBoard, flagRole string
 	var flagParticipants []string
 
 	cmd := &cobra.Command{
 		Use:   "add",
 		Short: "Add participants to a board",
 		Long: `Add one or more participants (workspace users, teams, or AI agents) to a board.
+
+Passing --role also changes existing participants to that role. Everyone in the
+workspace is the main team ID returned by workspace teams (main: true).
 
 Example:
   copera boards participants add --board <board-id> --participant u001 --participant u002`,
@@ -642,6 +647,7 @@ Example:
 
 			resp, err := client.BoardAddParticipants(context.Background(), boardID, &api.AddParticipantsInput{
 				ParticipantIDs: flagParticipants,
+				Role:           flagRole,
 			})
 			if err != nil {
 				return apiError(cli, err)
@@ -659,6 +665,7 @@ Example:
 	}
 	cmd.Flags().StringVar(&flagBoard, "board", "", "Board ID")
 	cmd.Flags().StringSliceVar(&flagParticipants, "participant", nil, "Participant ID to add (repeatable)")
+	cmd.Flags().StringVar(&flagRole, "role", "", "Board role ID; also changes existing participants")
 	return cmd
 }
 

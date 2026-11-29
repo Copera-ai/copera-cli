@@ -25,6 +25,12 @@ func newDocsCmd(cli *CLI) *cobra.Command {
 		newDocsMetadataCmd(cli),
 		newDocsCreateCmd(cli),
 		newDocsDeleteCmd(cli),
+		newDocsAccessCmd(cli),
+		newDocsParticipantsCmd(cli),
+		newDocsGeneralAccessCmd(cli),
+		newDocsPublishCmd(cli),
+		newDocsUnpublishCmd(cli),
+		newDocsPublishUpdatesCmd(cli),
 		newEndpointCmd(cli, endpointSpec{Use: "generate", Short: "Generate a PDF, spreadsheet, CSV, Markdown, or HTML document", Method: "POST", Path: "/documents/generate", Body: true, BodyRequired: true}),
 	)
 	return cmd
@@ -446,7 +452,7 @@ func newDocsDeleteCmd(cli *CLI) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete <id>",
 		Short: "Delete a document",
-		Long:  `Soft-delete a document. Only the document owner can delete.`,
+		Long:  `Soft-delete a document. The document owner, a workspace admin, or a document admin may delete it. Deleted documents can be restored in the app.`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, cfg, err := requireAPIClient(cli)

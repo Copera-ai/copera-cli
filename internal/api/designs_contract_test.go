@@ -240,11 +240,67 @@ func TestDesignsOpenAPIContract(t *testing.T) {
 		Cursor     string `json:"cursor"`
 	}
 
+	// Sharing's common client type also carries fields used only by Docs or Drive.
+	// This projection pins every field of the Designs access response.
+	type designAccessContract struct {
+		ID              string  `json:"id"`
+		OwnerID         string  `json:"ownerId"`
+		MyRole          *string `json:"myRole"`
+		CanManageAccess bool    `json:"canManageAccess"`
+		GeneralAccess   struct {
+			Access string  `json:"access"`
+			Role   *string `json:"role"`
+		} `json:"generalAccess"`
+		Participants   []AccessParticipant `json:"participants"`
+		Public         *PublicAccess       `json:"public"`
+		AccessRevision *int                `json:"accessRevision"`
+	}
+	type designParticipantsContract struct {
+		designAccessContract
+		AlreadyParticipants []AccessParticipant `json:"alreadyParticipants"`
+	}
+
 	routes := []struct {
 		method, path, success string
 		input, output         any
 		call                  func(*Client) error
 	}{
+		{"get", artifact + "/access", "200", nil, designAccessContract{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactAccess(ctx, id))
+		}},
+		{"post", artifact + "/participants", "200", ArtifactParticipantsInput{}, designParticipantsContract{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactAddParticipants(ctx, id, ArtifactParticipantsInput{}))
+		}},
+		{"patch", artifact + "/participant/{participantId}", "200", ArtifactParticipantRoleInput{}, designAccessContract{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactSetParticipantRole(ctx, id, commentID, ArtifactParticipantRoleInput{}))
+		}},
+		{"delete", artifact + "/participant/{participantId}", "200", nil, designAccessContract{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactRemoveParticipant(ctx, id, commentID))
+		}},
+		{"put", artifact + "/general-access", "200", ArtifactGeneralAccessInput{}, designAccessContract{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactGeneralAccess(ctx, id, ArtifactGeneralAccessInput{}))
+		}},
+		{"get", artifact + "/publication", "200", nil, ArtifactPublication{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactPublication(ctx, id))
+		}},
+		{"get", artifact + "/publish-preview", "200", nil, ArtifactPublishPreview{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactPublishPreview(ctx, id, versionID))
+		}},
+		{"post", artifact + "/publish", "202", ArtifactPublishInput{}, ArtifactPublicationRequest{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactPublish(ctx, id, ArtifactPublishInput{}))
+		}},
+		{"get", artifact + "/publish-requests/{requestId}", "200", nil, ArtifactPublicationRequest{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactPublishRequest(ctx, id, commentID))
+		}},
+		{"post", artifact + "/public-link", "200", nil, ArtifactPublicLink{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactPublicLink(ctx, id))
+		}},
+		{"post", artifact + "/unpublish", "200", nil, ArtifactPublication{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactUnpublish(ctx, id))
+		}},
+		{"patch", artifact + "/pages", "201", ArtifactRenamePagesInput{}, ArtifactPushResult{}, func(c *Client) error {
+			return designContractRequest(c.ArtifactRenamePages(ctx, id, ArtifactRenamePagesInput{}))
+		}},
 		{"get", "/artifacts/", "200", nil, ArtifactConnection{}, func(c *Client) error {
 			return designContractRequest(c.ArtifactsList(ctx, ArtifactListOpts{Scope: "shared", Search: "launch", After: "cursor", Limit: 10}))
 		}},
@@ -475,6 +531,8 @@ func TestDesignsOpenAPIContract(t *testing.T) {
 					"{collection}", "answers",
 					"{key}", "item-1",
 					"{commentId}", commentID,
+					"{participantId}", commentID,
+					"{requestId}", commentID,
 				).Replace(route.path)
 				assert.Equal(t, wantPath, r.URL.Path)
 				if route.method == "post" && (route.path == "/artifacts/" || route.path == "/artifacts/check") {

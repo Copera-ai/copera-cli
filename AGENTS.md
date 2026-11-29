@@ -162,6 +162,74 @@ keep the previous image. Separate asset uploads honor `Retry-After` on HTTP
 `log --json` returns the number, date, origin, author kind, tool, and change
 summary for each version.
 
+### Sharing, publishing and page names
+
+```bash
+copera designs access <id-or-url> --json
+copera designs participants add <id-or-url> --participant <id> --role editor --json
+copera designs participants set-role <id-or-url> <participant-id> --role viewer --json
+copera designs participants remove <id-or-url> <participant-id> --force --json
+copera designs general-access <id-or-url> --access workspace --remove-participants --json
+copera designs publication <id-or-url> --json
+copera designs publish <id-or-url> --yes --json
+copera designs unpublish <id-or-url> --force --json
+copera designs pages list --json
+copera designs pages rename --page '<page-id>=New title' --json
+
+copera docs access <doc-id> --json
+copera docs participants add --doc <doc-id> --participant <id> --role editor --json
+copera docs participants set-role <participant-id> --doc <doc-id> --role commenter --json
+copera docs participants remove <participant-id> --doc <doc-id> --force --json
+copera docs general-access <doc-id> --access workspace --role viewer --json
+copera docs publish <doc-id> --include-sub-pages --yes --json
+copera docs publish-updates <doc-id> --include-sub-pages --json
+copera docs unpublish <doc-id> --force --json
+
+copera drive access <file-id> --json
+copera drive participants add <file-id> --participant <id> --role editor --json
+copera drive participants set-role <file-id> <participant-id> --role viewer --json
+copera drive participants remove <file-id> <participant-id> --force --json
+copera drive general-access <file-id> --access workspace --role viewer --json
+copera drive public-link enable <file-id> --yes --json
+copera drive public-link revoke <folder-id> --include-descendants --force --json
+copera drive new "Plan" --type word --disk workspace --json
+copera drive upload ./plan.pdf --disk workspace --json
+copera drive mkdir "Team" --disk workspace --json
+copera drive tree --disk workspace --json
+
+copera boards access --board <board-id> --json
+copera boards participants add --board <board-id> --participant <id> --role <role-id> --json
+copera boards participants set-role <participant-id> --board <board-id> --role <role-id> --json
+copera channels access --channel <channel-id> --json
+copera channels participants add --channel <channel-id> --participant <id> --role viewer --json
+copera channels participants set-role <participant-user-id> --channel <channel-id> --role member --json
+```
+
+Publish/public-link enable require a human token with `access_public_sharing` and
+`--yes` outside a terminal. Design publication previews the version and confirms
+both authority and privacy; rerunning resumes an outstanding request. Unpublish
+and revoke invalidate the old public URL. Removals, unpublish and revocation use
+`--force` only to skip confirmation. Drive's separate
+`--remove-with-foreign-content` consents to removing access to content owned by
+the participant. Docs sharing applies to sub-pages; publishing sub-pages requires
+`--include-sub-pages`. Doc deletion is restorable and allowed for its owner,
+a workspace admin or a doc admin.
+
+Design page names are stored in the page manifest, and push preserves them. Run
+`pages list [id-or-url]` to find IDs, then `pages rename [id-or-url] --page id=title`
+(repeatable). Omit the Design in a linked folder; renaming advances its base when
+it matched the head. Force push keeps the head's page list and default page.
+
+Drive `new --type` accepts `word|excel|powerpoint|markdown|pdf`; `new`, `upload` and
+`mkdir` also accept `--parent`. Parent placement takes precedence over `--disk`.
+An item created inside a shared folder inherits sharing; failed multipart uploads
+are aborted. `docs generate --data` accepts `parentId` and `disk: "workspace"` when
+`saveToDrive: true`. Board add with a role also re-roles existing participants;
+channel add preserves existing roles. General access uses `restricted|workspace`;
+Designs have no general-access role, Docs accept `viewer|commenter|editor`, Drive
+accepts `viewer|editor`. Everyone in the workspace is the main team from
+`workspace teams` (`main: true`); Boards and Channels have no general-access command.
+
 ### Building an Artifact as a Real App
 
 To build a Copera artifact (a prototype made of pages) as a real app, pull its

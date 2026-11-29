@@ -31,6 +31,7 @@ func newChannelsCmd(cli *CLI) *cobra.Command {
 	participantsCmd.AddCommand(
 		newChannelParticipantsAddCmd(cli),
 		newChannelParticipantsRemoveCmd(cli),
+		newChannelParticipantsSetRoleCmd(cli),
 	)
 
 	dmCmd := &cobra.Command{
@@ -41,6 +42,7 @@ func newChannelsCmd(cli *CLI) *cobra.Command {
 
 	cmd.AddCommand(
 		newChannelsListCmd(cli),
+		newChannelsAccessCmd(cli),
 		newChannelsCreateCmd(cli),
 		newChannelArchiveCmd(cli),
 		newChannelUnarchiveCmd(cli),
@@ -292,7 +294,7 @@ Examples:
 }
 
 func newChannelParticipantsAddCmd(cli *CLI) *cobra.Command {
-	var flagChannel string
+	var flagChannel, flagRole string
 	var flagParticipants []string
 
 	cmd := &cobra.Command{
@@ -300,10 +302,16 @@ func newChannelParticipantsAddCmd(cli *CLI) *cobra.Command {
 		Short: "Add participants to a channel",
 		Long: `Add workspace users (including hired AI agents) to a channel. Requires channel admin.
 
+Existing participants keep their roles; use set-role to change them. Everyone in
+the workspace is the main team ID returned by workspace teams (main: true).
+
 Examples:
   copera channels participants add --channel <id> --participant user1 --participant user2
   copera channels participants add --participant user1   # uses config channel_id`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if flagRole != "" && flagRole != "member" && flagRole != "viewer" {
+				return publicInputError(cli, "--role must be member or viewer")
+			}
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -324,6 +332,7 @@ Examples:
 
 			result, err := client.ChannelAddParticipants(context.Background(), channelID, &api.ChannelParticipantsInput{
 				ParticipantUserIDs: flagParticipants,
+				Role:               flagRole,
 			})
 			if err != nil {
 				return apiError(cli, err)
@@ -342,6 +351,7 @@ Examples:
 
 	cmd.Flags().StringVar(&flagChannel, "channel", "", "Channel ID")
 	cmd.Flags().StringArrayVar(&flagParticipants, "participant", nil, "Workspace user ID to add (repeatable, at least one)")
+	cmd.Flags().StringVar(&flagRole, "role", "", "Role: member or viewer (default member); existing participants keep their role")
 	return cmd
 }
 

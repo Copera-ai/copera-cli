@@ -578,13 +578,17 @@ type DeletedResponse struct {
 
 // AddParticipantsInput is the body for POST /board/{boardId}/participants.
 type AddParticipantsInput struct {
+	Role           string   `json:"role,omitempty"`
 	ParticipantIDs []string `json:"participantIds"`
 }
 
 // BoardParticipants is the response for POST /board/{boardId}/participants.
 type BoardParticipants struct {
-	BoardID            string   `json:"boardId"`
-	ParticipantUserIDs []string `json:"participantUserIds"`
+	Updated            []string                  `json:"updated,omitempty"`
+	Skipped            []BoardParticipantSkipped `json:"skipped,omitempty"`
+	RoleAssignments    []BoardRoleAssignment     `json:"roleAssignments,omitempty"`
+	BoardID            string                    `json:"boardId"`
+	ParticipantUserIDs []string                  `json:"participantUserIds"`
 }
 
 func (c *Client) BoardCreate(ctx context.Context, input *CreateBoardInput) (*CreatedBoard, error) {
@@ -839,4 +843,13 @@ func (c *Client) RowAttachmentUpload(ctx context.Context, boardID, tableID, rowI
 		}
 	}
 	return &att, nil
+}
+
+type BoardParticipantSkipped struct {
+	ParticipantID string `json:"participantId"`
+	Reason        string `json:"reason"`
+}
+type BoardRoleAssignment struct {
+	ParticipantID string  `json:"participantId"`
+	RoleID        *string `json:"roleId"`
 }
