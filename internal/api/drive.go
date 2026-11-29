@@ -22,19 +22,24 @@ type DriveNode struct {
 	MimeType    string      `json:"mimeType,omitempty"`
 	Size        int64       `json:"size,omitempty"`
 	Parent      string      `json:"parent,omitempty"`
+	Disk        string      `json:"disk,omitempty"`
 }
 
 // DriveFile holds file or folder metadata returned by get/create/finalize endpoints.
 type DriveFile struct {
-	ID        string    `json:"_id"`
-	Name      string    `json:"name"`
-	Type      string    `json:"type"` // "file" | "folder"
-	Owner     string    `json:"owner"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-	MimeType  string    `json:"mimeType,omitempty"`
-	Size      int64     `json:"size,omitempty"`
-	Parent    string    `json:"parent,omitempty"`
+	ID             string    `json:"_id"`
+	Name           string    `json:"name"`
+	Type           string    `json:"type"` // "file" | "folder"
+	Owner          string    `json:"owner"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+	MimeType       string    `json:"mimeType,omitempty"`
+	Size           int64     `json:"size,omitempty"`
+	Parent         string    `json:"parent,omitempty"`
+	Disk           string    `json:"disk,omitempty"`
+	IsPublic       bool      `json:"isPublic"`
+	SharedWith     int       `json:"sharedWith"`
+	ParentIsPublic bool      `json:"parentIsPublic"`
 }
 
 // DriveSearchHit is one result from drive search.
@@ -63,12 +68,16 @@ type MultipartStartRequest struct {
 	FileSize int64  `json:"fileSize"`
 	MimeType string `json:"mimeType"`
 	ParentID string `json:"parentId,omitempty"`
+	Disk     string `json:"disk,omitempty"`
 }
 
 // MultipartStartResponse contains IDs needed for subsequent upload steps.
 type MultipartStartResponse struct {
-	UploadID string `json:"uploadId"`
-	FileKey  string `json:"fileKey"`
+	FileID         string `json:"fileId"`
+	IsPublic       bool   `json:"isPublic"`
+	ParentIsPublic bool   `json:"parentIsPublic"`
+	UploadID       string `json:"uploadId"`
+	FileKey        string `json:"fileKey"`
 }
 
 // PresignedURLsRequest asks for signed URLs for each upload part.
@@ -106,6 +115,7 @@ type MultipartFinalizeRequest struct {
 type CreateFolderRequest struct {
 	Name     string `json:"name"`
 	ParentID string `json:"parentId,omitempty"`
+	Disk     string `json:"disk,omitempty"`
 }
 
 type driveTreeResponse struct {
@@ -125,8 +135,11 @@ type DriveTreeResult struct {
 
 // DriveTree fetches the drive hierarchy.
 // parentID="" returns root-level items. depth controls nesting (1-10, default 3).
-func (c *Client) DriveTree(ctx context.Context, parentID string, depth int) (*DriveTreeResult, error) {
+func (c *Client) DriveTree(ctx context.Context, parentID string, depth int, disk string) (*DriveTreeResult, error) {
 	params := url.Values{}
+	if disk != "" {
+		params.Set("disk", disk)
+	}
 	if parentID != "" {
 		params.Set("parentId", parentID)
 	}

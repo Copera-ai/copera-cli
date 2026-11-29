@@ -174,6 +174,34 @@ schema.go     — schema <command>
   include `existing-app`, `narration`, `live-runtime`, and
   `design-system-from-codebase`.
 
+### Sharing and publication commands
+
+Designs, Docs and Drive provide `access`, `participants add|set-role|remove` and
+`general-access`. Boards and Channels provide `access` and `participants set-role`,
+with optional `--role` on participant add. Commands use the API's access view and
+normal client exit-code mapping; `--json` preserves nullable roles. Resource
+permissions still apply; public publishing and links additionally require a human
+token with `access_public_sharing`. Public operations prompt in a terminal or
+require `--yes`. New removals, unpublishing and public-link revocation use
+`confirmDestructive` with `--force` to skip confirmation. Drive's
+`--remove-with-foreign-content` separately sends the API's foreign-content consent.
+
+`designs publication|publish|unpublish` use preview and two affirmations before
+publishing, resume outstanding requests and return the public URL. Docs provide
+`publish`, `publish-updates` and `unpublish`, with `--include-sub-pages` on publish
+and updates. Drive provides `public-link enable|revoke` (`--include-descendants`
+for folder revocation) and `new --type word|excel|powerpoint|markdown|pdf`.
+`new`, `upload`, `mkdir` and `tree` support `--disk workspace`; parent placement
+wins when supplied. Upload failure attempts multipart abort. Document generation
+accepts `parentId`/`disk` through its body with `saveToDrive: true`.
+
+Design page names come from the stored page manifest, and a push preserves them.
+`designs pages list [id|url]` shows each page's ID, title, surface, entrypoint and
+default marker. `designs pages rename [id|url] --page id=title` accepts several
+pages in one version. When a linked folder was based on the head, renaming moves
+its base version, head revision and cached pages forward. `push --force` uses the
+head's page list and default page rather than cached names.
+
 ### Self-update
 
 `copera update` verifies the downloaded release archive against its published

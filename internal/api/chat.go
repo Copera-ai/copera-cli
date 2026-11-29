@@ -76,13 +76,15 @@ type CreatedChannel struct {
 
 // ChannelParticipantsInput is the body for POST /chat/channel/{id}/participants.
 type ChannelParticipantsInput struct {
+	Role               string   `json:"role,omitempty"`
 	ParticipantUserIDs []string `json:"participantUserIds"`
 }
 
 // ChannelParticipants is returned after participants are added to a channel.
 type ChannelParticipants struct {
-	ChannelID          string   `json:"channelId"`
-	ParticipantUserIDs []string `json:"participantUserIds"`
+	AlreadyParticipants []AccessParticipant `json:"alreadyParticipants,omitempty"`
+	ChannelID           string              `json:"channelId"`
+	ParticipantUserIDs  []string            `json:"participantUserIds"`
 }
 
 // SuccessResult is the response for participant removal and archive/unarchive.

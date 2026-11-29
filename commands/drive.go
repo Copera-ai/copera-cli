@@ -27,6 +27,11 @@ func newDriveCmd(cli *CLI) *cobra.Command {
 		newDriveDownloadCmd(cli),
 		newDriveUploadCmd(cli),
 		newDriveMkdirCmd(cli),
+		newDriveAccessCmd(cli),
+		newDriveParticipantsCmd(cli),
+		newDriveGeneralAccessCmd(cli),
+		newDrivePublicLinkCmd(cli),
+		newDriveNewCmd(cli),
 	)
 	return cmd
 }
@@ -34,16 +39,20 @@ func newDriveCmd(cli *CLI) *cobra.Command {
 // ── drive tree ───────────────────────────────────────────────────────────────
 
 func newDriveTreeCmd(cli *CLI) *cobra.Command {
-	var flagParent string
+	var flagParent, flagDisk string
 	var flagDepth int
 
 	cmd := &cobra.Command{
 		Use:   "tree",
 		Short: "Show drive file tree",
-		Long: `Show files and folders at the workspace root or under a specific folder.
+		Long: `Show files and folders at a disk root or under a specific folder.
 
+Use --disk workspace for the Workspace Disk; omit it for My Disk.
 Use --parent <id> to drill into a subtree. --depth controls nesting (1-10, default 3).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateDriveDisk(cli, flagDisk); err != nil {
+				return err
+			}
 			if flagDepth != 0 && (flagDepth < 1 || flagDepth > 10) {
 				cli.Printer.PrintError("invalid_flag", "depth must be between 1 and 10", "", false)
 				return exitcodes.Newf(exitcodes.Usage, "depth must be between 1 and 10")
@@ -54,7 +63,7 @@ Use --parent <id> to drill into a subtree. --depth controls nesting (1-10, defau
 				return err
 			}
 
-			result, err := client.DriveTree(context.Background(), flagParent, flagDepth)
+			result, err := client.DriveTree(context.Background(), flagParent, flagDepth, flagDisk)
 			if err != nil {
 				return apiError(cli, err)
 			}
@@ -75,6 +84,7 @@ Use --parent <id> to drill into a subtree. --depth controls nesting (1-10, defau
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&flagDisk, "disk", "", "Disk: workspace (omit for My Disk)")
 	cmd.Flags().StringVar(&flagParent, "parent", "", "Show subtree under this folder ID (default: workspace root)")
 	cmd.Flags().IntVar(&flagDepth, "depth", 0, "Max nesting depth, 1-10 (default: server default 3)")
 	return cmd
@@ -341,7 +351,7 @@ func (pr *progressReader) Read(p []byte) (int, error) {
 // ── drive upload ─────────────────────────────────────────────────────────────
 
 func newDriveUploadCmd(cli *CLI) *cobra.Command {
-	var flagParent string
+	var flagParent, flagDisk string
 	var flagChunkSize int64
 	var flagConcurrency int
 
@@ -353,9 +363,13 @@ func newDriveUploadCmd(cli *CLI) *cobra.Command {
 For single files, the multipart upload flow splits the file into chunks
 and uploads them in parallel via S3 presigned URLs.
 
-For directories, folders are created first, then files are uploaded.`,
+For directories, folders are created first, then files are uploaded.
+Items created inside a shared folder inherit its sharing.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateDriveDisk(cli, flagDisk); err != nil {
+				return err
+			}
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -383,9 +397,9 @@ For directories, folders are created first, then files are uploaded.`,
 					return exitcodes.Newf(exitcodes.Usage, "cannot upload empty file")
 				}
 				// Single file upload
-				result, err := uploadSingleFile(ctx, client, uploader, path, info.Size(), flagParent)
+				result, err := uploadSingleFile(ctx, cli, client, uploader, path, info.Size(), flagParent, flagDisk)
 				if err != nil {
-					return err
+					return apiError(cli, err)
 				}
 				slug := resolveWorkspaceSlug(ctx, cli, client, cfg)
 				url := driveItemURL(cfg, slug, result.Type, result.ID)
@@ -404,16 +418,17 @@ For directories, folders are created first, then files are uploaded.`,
 
 			// Directory upload
 			_ = cfg
-			return uploadDirectory(ctx, cli, client, uploader, path, flagParent, progress)
+			return uploadDirectory(ctx, cli, client, uploader, path, flagParent, flagDisk, progress)
 		},
 	}
+	cmd.Flags().StringVar(&flagDisk, "disk", "", "Disk: workspace (omit for My Disk)")
 	cmd.Flags().StringVar(&flagParent, "parent", "", "Target folder ID")
 	cmd.Flags().Int64Var(&flagChunkSize, "chunk-size", upload.DefaultChunkSize, "Chunk size in bytes for multipart upload")
 	cmd.Flags().IntVar(&flagConcurrency, "concurrency", upload.DefaultConcurrency, "Number of concurrent part uploads")
 	return cmd
 }
 
-func uploadSingleFile(ctx context.Context, client *api.Client, uploader *upload.Uploader, path string, fileSize int64, parentID string) (*api.DriveFile, error) {
+func uploadSingleFile(ctx context.Context, cli *CLI, client *api.Client, uploader *upload.Uploader, path string, fileSize int64, parentID, disk string) (_ *api.DriveFile, err error) {
 	mimeType := upload.DetectMimeType(path)
 	fileName := filepath.Base(path)
 
@@ -423,10 +438,20 @@ func uploadSingleFile(ctx context.Context, client *api.Client, uploader *upload.
 		FileSize: fileSize,
 		MimeType: mimeType,
 		ParentID: parentID,
+		Disk:     disk,
 	})
 	if err != nil {
 		return nil, err
 	}
+
+	defer func() {
+		if err != nil {
+			_, abortErr := client.DriveMultipartAbort(context.WithoutCancel(ctx), startResp.FileID)
+			if abortErr != nil {
+				cli.Printer.PrintError("upload_abort_failed", abortErr.Error(), "The pending upload could not be cleaned up", false)
+			}
+		}
+	}()
 
 	// Step 2: Get presigned URLs
 	numParts := upload.NumParts(fileSize, uploader.ChunkSize())
@@ -457,7 +482,7 @@ func uploadSingleFile(ctx context.Context, client *api.Client, uploader *upload.
 	return result, nil
 }
 
-func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader *upload.Uploader, rootPath, parentID string, progress upload.Progress) error {
+func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader *upload.Uploader, rootPath, parentID, disk string, progress upload.Progress) error {
 	entries, err := upload.WalkDir(rootPath)
 	if err != nil {
 		cli.Printer.PrintError("walk_error", err.Error(), "", false)
@@ -485,6 +510,7 @@ func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader
 			folder, err := client.DriveFolderCreate(ctx, &api.CreateFolderRequest{
 				Name:     filepath.Base(entry.RelativePath),
 				ParentID: remoteParent,
+				Disk:     disk,
 			})
 			if err != nil {
 				return apiError(cli, err)
@@ -504,7 +530,7 @@ func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader
 			}
 			remoteParent := folderMap[parentDir]
 
-			result, err := uploadSingleFile(ctx, client, uploader, entry.LocalPath, entry.Size, remoteParent)
+			result, err := uploadSingleFile(ctx, cli, client, uploader, entry.LocalPath, entry.Size, remoteParent, disk)
 			if err != nil {
 				return apiError(cli, err)
 			}
@@ -516,10 +542,10 @@ func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader
 
 	if cli.Printer.IsJSON() {
 		return cli.Printer.PrintJSON(map[string]any{
-			"files":      results,
-			"fileCount":  fileCount,
+			"files":       results,
+			"fileCount":   fileCount,
 			"folderCount": folderCount,
-			"totalBytes": totalBytes,
+			"totalBytes":  totalBytes,
 		})
 	}
 
@@ -530,13 +556,16 @@ func uploadDirectory(ctx context.Context, cli *CLI, client *api.Client, uploader
 // ── drive mkdir ──────────────────────────────────────────────────────────────
 
 func newDriveMkdirCmd(cli *CLI) *cobra.Command {
-	var flagParent string
+	var flagParent, flagDisk string
 
 	cmd := &cobra.Command{
 		Use:   "mkdir <name>",
 		Short: "Create a folder",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateDriveDisk(cli, flagDisk); err != nil {
+				return err
+			}
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -546,6 +575,7 @@ func newDriveMkdirCmd(cli *CLI) *cobra.Command {
 			folder, err := client.DriveFolderCreate(ctx, &api.CreateFolderRequest{
 				Name:     args[0],
 				ParentID: flagParent,
+				Disk:     flagDisk,
 			})
 			if err != nil {
 				return apiError(cli, err)
@@ -568,6 +598,7 @@ func newDriveMkdirCmd(cli *CLI) *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&flagDisk, "disk", "", "Disk: workspace (omit for My Disk)")
 	cmd.Flags().StringVar(&flagParent, "parent", "", "Parent folder ID")
 	return cmd
 }

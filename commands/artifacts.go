@@ -54,6 +54,13 @@ func newDesignsCmd(cli *CLI) *cobra.Command {
 		newDesignCommentsCmd(cli),
 		newDesignWatchCmd(cli),
 		newDesignAskCmd(cli),
+		newDesignAccessCmd(cli),
+		newDesignParticipantsCmd(cli),
+		newDesignGeneralAccessCmd(cli),
+		newDesignPublicationCmd(cli),
+		newDesignPublishCmd(cli),
+		newDesignUnpublishCmd(cli),
+		newDesignPagesCmd(cli),
 	)
 	return cmd
 }

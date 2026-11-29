@@ -212,7 +212,9 @@ copera boards create --name "CRM" \
   --column '{"label":"Follow up","type":"DATE","format":"DATE_ISO"}'
 copera boards update <board-id> --name "Q4 Roadmap"
 copera boards delete <board-id> --force
-copera boards participants add --board <board-id> --participant <user-id>
+copera boards access --board <board-id>
+copera boards participants add --board <board-id> --participant <user-id> --role <role-id>
+copera boards participants set-role <participant-id> --board <board-id> --role <role-id>
 copera boards participants remove <participant-id> --board <board-id>
 
 copera tables list --board <board-id>
@@ -301,7 +303,20 @@ copera docs update <doc-id> --operation append --content "More content"
 copera docs metadata <doc-id> --title "New title"
 copera docs delete <doc-id> --force
 copera docs generate --data @document.json
+copera docs access <doc-id>
+copera docs participants add --doc <doc-id> --participant <user-or-team-id> --role editor
+copera docs participants set-role <participant-id> --doc <doc-id> --role commenter
+copera docs participants remove <participant-id> --doc <doc-id> --force
+copera docs general-access <doc-id> --access workspace --role viewer
+copera docs publish <doc-id> --include-sub-pages --yes
+copera docs publish-updates <doc-id> --include-sub-pages
+copera docs unpublish <doc-id> --force
 ```
+
+Docs sharing changes apply to sub-pages. Publishing a tree requires
+`--include-sub-pages`; deletion is a restorable soft delete available to the owner,
+a workspace admin or a doc admin. Generation accepts `parentId` and `disk: "workspace"`
+in its JSON body with `saveToDrive: true`.
 
 ### Drive
 
@@ -316,13 +331,58 @@ copera drive download <file-id> -o report.pdf
 copera drive upload ./report.pdf --parent <folder-id>
 copera drive upload ./project/ --parent <folder-id>
 copera drive mkdir "New Folder"
+copera drive tree --disk workspace
+copera drive upload ./report.pdf --disk workspace
+copera drive mkdir "Team Folder" --disk workspace
+copera drive new "Plan" --type word --parent <folder-id>
+copera drive new "Budget" --type excel --disk workspace
+copera drive access <file-id>
+copera drive participants add <file-id> --participant <user-or-team-id> --role editor
+copera drive participants set-role <file-id> <participant-id> --role viewer
+copera drive participants remove <file-id> <participant-id> --force
+copera drive general-access <file-id> --access workspace --role viewer
+copera drive public-link enable <file-id> --yes
+copera drive public-link revoke <file-id> --force
+copera drive public-link revoke <folder-id> --include-descendants --force
 ```
 
 Uploads support multipart transfer, configurable chunk size, concurrent part
 uploads, progress output in interactive terminals, and recursive directory
-upload.
+upload. Failed multipart uploads are aborted. `drive new --type` accepts `word`,
+`excel`, `powerpoint`, `markdown`, and `pdf`. A parent folder determines placement
+when both `--parent` and `--disk workspace` are given. Files created in a shared
+folder inherit sharing. Drive participant removal uses a separate
+`--remove-with-foreign-content` to consent to removing access to content owned by
+the participant; `--force` only skips the prompt.
 
 ### Designs
+
+```bash
+copera designs access <id|url>
+copera designs participants add <id|url> --participant <user-or-team-id> --role viewer
+copera designs participants set-role <id|url> <participant-id> --role editor
+copera designs participants remove <id|url> <participant-id> --force
+copera designs general-access <id|url> --access workspace --remove-participants
+copera designs publication <id|url>
+copera designs publish <id|url> --yes
+copera designs unpublish <id|url> --force
+copera designs pages list [id|url]
+copera designs pages rename [id|url] --page '<page-id>=New title' --page '<other-page-id>=Other title'
+```
+
+Public publishing and links require a human token with `access_public_sharing`
+in addition to the resource permission. `publish` and `public-link enable` prompt in a terminal;
+`--yes` explicitly confirms non-interactive publishing. Design publishing shows
+its preview, asks for authority and privacy affirmations, and can resume an
+existing publication request. It prints the public URL. Unpublishing and revoking
+links invalidate the old URL; new removals, unpublish commands and link revocation
+require `--force` when prompts are disabled. All commands support `--json`.
+
+Design page names come from the stored page manifest; pushing keeps those names.
+Use `pages list` to find the page IDs, then `pages rename` to rename one or several
+pages in one version. In a linked folder the Design ID can be omitted. A rename
+advances the folder's base when it matched the head, and `push --force` keeps the
+head's page names and default page.
 
 #### What's new in 0.18.0
 
@@ -525,11 +585,17 @@ copera channels message send "Hello" --channel <channel-id>
 copera channels message send "Hello" --user <user-id>
 echo "Deploy done" | copera channels message send --channel <channel-id>
 
-copera channels participants add --channel <channel-id> --participant <user-id>
+copera channels access --channel <channel-id>
+copera channels participants add --channel <channel-id> --participant <user-id> --role viewer
+copera channels participants set-role <participant-user-id> --channel <channel-id> --role member
 copera channels participants remove <participant-user-id> --channel <channel-id> --force
 
 copera channels dm send "Hi there" --user <user-id>
 ```
+
+Board `--role` on add can change existing participants' roles. Channel add keeps
+existing roles; use `set-role` to change them (`member` or `viewer`). Everyone in
+the workspace is the main team returned by `workspace teams` with `main: true`.
 
 ### Workspace
 

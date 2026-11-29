@@ -78,6 +78,8 @@ func newDesignPushCmd(cli *CLI) *cobra.Command {
 				}
 				base = designHeadFiles(&head.CurrentVersion, state.AssetPaths)
 				state.BaseVersionID, state.HeadRevision = head.CurrentVersion.ID, head.HeadRevision
+				state.Manifest.Pages = head.CurrentVersion.AuthoringManifest.Pages
+				state.Manifest.DefaultPageID = head.CurrentVersion.AuthoringManifest.DefaultPageID
 			}
 			checked := false
 			if !noCheck && (!force || state.ID == "") && (state.ID == "" || state.BaseVersionID != "") && state.LastCheck.recent() {
