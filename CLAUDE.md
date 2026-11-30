@@ -89,6 +89,9 @@ copera omni conversations list|get
 copera omni messages list
 copera omni reply
 copera omni whatsapp send|start
+copera omni who-answers get|set|preview|coverage|ai-agents
+copera omni ai-agents list|add|removal-impact|remove
+copera contacts labels list|create|rename|recolor|delete
 copera notifications list|read|unread|delete
 copera cache status|clean
 copera update [--version] [--force]
