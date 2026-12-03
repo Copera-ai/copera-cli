@@ -167,3 +167,65 @@ func TestOmniConversationsListForwardsFilterQuery(t *testing.T) {
 	require.Equal(t, 0, res.ExitCode, res.Stderr)
 	assert.Equal(t, "MINE", gotFilter)
 }
+
+func TestOmniWhoAnswersGetAndSet(t *testing.T) {
+	var gotRevision any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /omni/channels/channel1/who-answers": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"revision": "r1"})
+		},
+		"PUT /omni/channels/channel1/who-answers": func(w http.ResponseWriter, r *http.Request) {
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotRevision = body["revision"]
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"revision": "r2"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"omni", "who-answers", "get", "channel1", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Contains(t, res.Stdout, "r1")
+
+	res = testutil.RunCommand(t, []string{"omni", "who-answers", "set", "channel1", "--data", `{"revision":"r1"}`, "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, "r1", gotRevision)
+}
+
+func TestOmniAIAgentsAddAndRemove(t *testing.T) {
+	var removed bool
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /omni/channels/channel1/ai-agent-members": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"result": "REQUESTED"})
+		},
+		"DELETE /omni/channels/channel1/ai-agent-members/agent1": func(w http.ResponseWriter, r *http.Request) {
+			removed = true
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"undoToken": "u"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"omni", "ai-agents", "add", "channel1", "--field", "agentInstallId=agent1", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Contains(t, res.Stdout, "REQUESTED")
+
+	res = testutil.RunCommand(t, []string{"omni", "ai-agents", "remove", "channel1", "agent1", "--force", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.True(t, removed)
+}
+
+func TestContactsLabelsRename(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"PATCH /contacts/labels/name": func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"name": "Priority"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"contacts", "labels", "rename", "--field", "from=VIP", "--field", "to=Priority", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, "VIP", body["from"])
+	assert.Equal(t, "Priority", body["to"])
+}

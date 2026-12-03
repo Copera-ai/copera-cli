@@ -299,10 +299,41 @@ func newOmniCmd(cli *CLI) *cobra.Command {
 		endpointSpec{Use: "start <channel-id>", Short: "Start (or reopen) an outbound conversation with a phone number without sending (--field phoneNumber=+55... [--field sourceId=...])", Method: http.MethodPost, Path: "/omni/channels/{0}/conversations", Args: 1, Body: true, BodyRequired: true},
 	)
 
+	whoAnswers := &cobra.Command{Use: "who-answers", Short: "Who answers a channel's conversations: hours, AI agents, special cases"}
+	addEndpoints(whoAnswers, cli,
+		endpointSpec{Use: "get <channel-id>", Short: "Get the channel's Who answers setup, with its revision", Method: http.MethodGet, Path: "/omni/channels/{0}/who-answers", Args: 1},
+		endpointSpec{Use: "set <channel-id>", Short: "Save the whole Who answers setup (--data @setup.json; include the revision you read)", Method: http.MethodPut, Path: "/omni/channels/{0}/who-answers", Args: 1, Body: true, BodyRequired: true},
+		endpointSpec{Use: "preview <channel-id>", Short: "Who would answer a contact (--field contactId=... [--field at=ISO time] [--data with a draft setup])", Method: http.MethodPost, Path: "/omni/channels/{0}/who-answers/preview", Args: 1, Body: true, BodyRequired: true},
+		endpointSpec{Use: "coverage <channel-id>", Short: "Who answers at each time of a week ([--field weekStart=YYYY-MM-DD] [--data with a draft setup])", Method: http.MethodPost, Path: "/omni/channels/{0}/who-answers/coverage", Args: 1, Body: true},
+		endpointSpec{Use: "ai-agents <channel-id>", Short: "AI agents that can be named in the setup", Method: http.MethodGet, Path: "/omni/channels/{0}/routing-ai-agents", Args: 1},
+	)
+
+	aiAgents := &cobra.Command{Use: "ai-agents", Short: "AI agents that are members of a channel"}
+	addEndpoints(aiAgents, cli,
+		endpointSpec{Use: "list <channel-id>", Short: "List the channel's AI agent members", Method: http.MethodGet, Path: "/omni/channels/{0}/ai-agent-members", Args: 1},
+		endpointSpec{Use: "add <channel-id>", Short: "Add an AI agent (--field agentInstallId=...); REQUESTED means its creator must approve", Method: http.MethodPost, Path: "/omni/channels/{0}/ai-agent-members", Args: 1, Body: true, BodyRequired: true},
+		endpointSpec{Use: "removal-impact <channel-id> <agent-install-id>", Short: "What removing the AI agent changes in who answers", Method: http.MethodGet, Path: "/omni/channels/{0}/ai-agent-members/{1}/removal-impact", Args: 2},
+		endpointSpec{Use: "remove <channel-id> <agent-install-id>", Short: "Remove an AI agent from the channel", Method: http.MethodDelete, Path: "/omni/channels/{0}/ai-agent-members/{1}", Args: 2, Destructive: true},
+	)
+
 	addEndpoints(cmd, cli,
 		endpointSpec{Use: "reply <conversation-id>", Short: "Reply to a conversation (--field text=... [--field replyToMessageId=...])", Method: http.MethodPost, Path: "/omni/conversations/{0}/messages", Args: 1, Body: true, BodyRequired: true},
 	)
-	cmd.AddCommand(channels, conversations, messages, whatsapp)
+	cmd.AddCommand(channels, conversations, messages, whatsapp, whoAnswers, aiAgents)
+	return cmd
+}
+
+func newContactsCmd(cli *CLI) *cobra.Command {
+	cmd := &cobra.Command{Use: "contacts", Short: "Contacts"}
+	labels := &cobra.Command{Use: "labels", Short: "The workspace's contact labels"}
+	addEndpoints(labels, cli,
+		endpointSpec{Use: "list", Short: "List labels with colour and how many contacts have each", Method: http.MethodGet, Path: "/contacts/labels"},
+		endpointSpec{Use: "create", Short: "Create a label (--field name=VIP [--field color=#123456])", Method: http.MethodPost, Path: "/contacts/labels", Body: true, BodyRequired: true},
+		endpointSpec{Use: "rename", Short: "Rename a label everywhere it is used (--field from=VIP --field to=Priority)", Method: http.MethodPatch, Path: "/contacts/labels/name", Body: true, BodyRequired: true},
+		endpointSpec{Use: "recolor", Short: "Change a label's colour (--field name=VIP --field color=#abcdef)", Method: http.MethodPatch, Path: "/contacts/labels/color", Body: true, BodyRequired: true},
+		endpointSpec{Use: "delete", Short: "Delete a label from every contact (--field name=VIP)", Method: http.MethodDelete, Path: "/contacts/labels", Body: true, BodyRequired: true, Destructive: true},
+	)
+	cmd.AddCommand(labels)
 	return cmd
 }
 
