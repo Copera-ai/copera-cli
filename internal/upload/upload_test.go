@@ -142,12 +142,12 @@ func TestValidatePresignedURL(t *testing.T) {
 		errMsg  string
 	}{
 		{"https://s3.amazonaws.com/bucket/key?sig=abc", false, ""},
-		{"http://s3.amazonaws.com/bucket/key", true, "HTTPS"},             // not HTTPS
-		{"https://localhost/upload", true, "localhost"},                    // localhost
-		{"https://127.0.0.1/upload", true, "loopback"},                   // loopback
-		{"https://192.168.1.1/upload", true, "private"},                   // private
-		{"https://10.0.0.1/upload", true, "private"},                      // private
-		{"https://169.254.169.254/metadata", true, "private"},             // link-local
+		{"http://s3.amazonaws.com/bucket/key", true, "HTTPS"}, // not HTTPS
+		{"https://localhost/upload", true, "localhost"},       // localhost
+		{"https://127.0.0.1/upload", true, "loopback"},        // loopback
+		{"https://192.168.1.1/upload", true, "private"},       // private
+		{"https://10.0.0.1/upload", true, "private"},          // private
+		{"https://169.254.169.254/metadata", true, "private"}, // link-local
 	}
 	for _, tt := range tests {
 		err := ValidatePresignedURL(tt.url)

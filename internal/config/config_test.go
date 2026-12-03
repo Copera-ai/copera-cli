@@ -276,4 +276,3 @@ func TestDeleteTokenRemovesTokenOnly(t *testing.T) {
 	assert.Empty(t, cfg.Token)
 	assert.Equal(t, "board_keep", cfg.BoardID)
 }
-

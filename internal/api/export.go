@@ -34,11 +34,11 @@ func IsValidExportFormat(s string) bool {
 // Required fields: BoardID, ViewID. Format defaults server-side when omitted.
 // Optional fields are sent only when set (omitempty).
 type ExportTableInput struct {
-	BoardID  string       `json:"boardId"`
-	ViewID   string       `json:"viewId"`
-	Format   ExportFormat `json:"format,omitempty"`
-	ColumnIDs []string    `json:"columnIds,omitempty"`
-	RowIDs    []string    `json:"rowIds,omitempty"`
+	BoardID   string       `json:"boardId"`
+	ViewID    string       `json:"viewId"`
+	Format    ExportFormat `json:"format,omitempty"`
+	ColumnIDs []string     `json:"columnIds,omitempty"`
+	RowIDs    []string     `json:"rowIds,omitempty"`
 
 	// Format-specific opaque options. The CLI exposes a JSON escape hatch
 	// for power users; we pass these through verbatim.
