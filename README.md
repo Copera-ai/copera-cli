@@ -237,6 +237,7 @@ for the exact flags each write command accepts.
 copera rows list --board <board-id> --table <table-id>
 copera rows list --board <board-id> --table <table-id> --query "oauth"
 copera rows list --board <board-id> --table <table-id> --offset 0 --limit 100
+copera rows list --board <board-id> --table <table-id> --include description,richText,comments --comments-limit 20 --json
 copera rows query --data @query.json
 copera rows aggregate <board-id> <table-id> --data @aggregation.json
 copera rows bulk <board-id> <table-id> --data @operations.json
@@ -269,6 +270,15 @@ copera rows authenticate --board <board-id> --table <table-id> \
   --identifier-column <column-id> --identifier-value "user@example.com" \
   --password-column <column-id> --password-value "secret"
 ```
+
+`rows list --include` fetches any comma-separated subset of `description`,
+`richText`, and `comments` in the row list instead of separate requests.
+`--comments-limit` accepts 1–100 comments per row (server default: 20).
+With `--include`, JSON output uses the `{rows, total, offset, limit, hasMore}`
+envelope. The CLI fetches all matching rows in pages of up to 100, starting
+at `--offset` if given; specify `--limit` (1–100) to fetch only one page.
+Table output adds a count of returned comments when `comments` is included.
+The API limits these included row requests to 20 per minute.
 
 You can also pipe JSON or text into commands that accept stdin:
 
