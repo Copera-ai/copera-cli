@@ -284,8 +284,8 @@ func (c *Client) doBounded(ctx context.Context, method, path string, body, out a
 		}
 		status := apiErr.StatusCode
 		if status != http.StatusTooManyRequests &&
-			!(method == http.MethodGet && (status == http.StatusBadGateway ||
-				status == http.StatusServiceUnavailable || status == http.StatusGatewayTimeout)) {
+			(method != http.MethodGet || (status != http.StatusBadGateway &&
+				status != http.StatusServiceUnavailable && status != http.StatusGatewayTimeout)) {
 			return err
 		}
 		wait := (3 * time.Second) << attempt
@@ -293,7 +293,7 @@ func (c *Client) doBounded(ctx context.Context, method, path string, body, out a
 			wait = time.Duration(min(apiErr.RetryAfterSeconds, 60)) * time.Second
 		}
 		if c.verbose != nil {
-			fmt.Fprintf(c.verbose, "HTTP %d: waiting %s before retry %d/5\n", status, wait, attempt+1)
+			_, _ = fmt.Fprintf(c.verbose, "HTTP %d: waiting %s before retry %d/5\n", status, wait, attempt+1)
 		}
 		select {
 		case <-ctx.Done():
