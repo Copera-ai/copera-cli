@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/copera/copera-cli/internal/api"
@@ -48,7 +49,17 @@ func handleConfigErr(cli *CLI, err error) error {
 func apiError(cli *CLI, err error) error {
 	var apiErr *api.APIError
 	if errors.As(err, &apiErr) {
-		cli.Printer.PrintError("api_error", apiErr.Error(), "", false)
+		transient := apiErr.StatusCode == http.StatusTooManyRequests ||
+			(apiErr.StatusCode >= 500 && apiErr.StatusCode < 600)
+		suggestion := ""
+		if transient {
+			seconds := 60
+			if apiErr.HasRetryAfter || apiErr.RetryAfterSeconds > 0 {
+				seconds = apiErr.RetryAfterSeconds
+			}
+			suggestion = fmt.Sprintf("Copera is limiting requests; wait %d seconds and retry", seconds)
+		}
+		cli.Printer.PrintError("api_error", apiErr.Error(), suggestion, transient)
 		return exitcodes.New(apiErr.ExitCode(), err)
 	}
 	cli.Printer.PrintError("request_failed", err.Error(), "", false)

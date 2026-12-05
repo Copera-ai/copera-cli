@@ -55,8 +55,8 @@ func newRowsCmd(cli *CLI) *cobra.Command {
 // ── rows list ────────────────────────────────────────────────────────────────
 
 func newRowsListCmd(cli *CLI) *cobra.Command {
-	var flagBoard, flagTable, flagQuery, flagFilter, flagSort string
-	var flagOffset, flagLimit int
+	var flagBoard, flagTable, flagQuery, flagFilter, flagSort, flagInclude string
+	var flagOffset, flagLimit, flagCommentsLimit int
 
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -86,13 +86,43 @@ is_empty / is_not_empty omit "value". between takes [startISO, endISO].
 
 --query searches visible, non-password table columns.
 --sort is a comma-separated list of <columnId>:asc or <columnId>:desc.
+--include accepts a comma-separated subset of description, richText, comments.
+With --include, the page size is at most 100 and all pages are fetched unless
+--limit is specified. --comments-limit sets the maximum comments per row (1-100; default 20).
 
 Examples:
   copera rows list --board <B> --table <T> --json \
     --filter '{"match":"and","conditions":[{"column_id":"col_a","operator":"contains","value":"foo"}]}'
 
-  copera rows list --board <B> --table <T> --filter @./filter.json --sort col_due:asc`,
+  copera rows list --board <B> --table <T> --filter @./filter.json --sort col_due:asc
+
+  copera rows list --board <B> --table <T> --include description,richText,comments --comments-limit 20 --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			includeComments := false
+			if cmd.Flags().Changed("include") {
+				for _, value := range strings.Split(flagInclude, ",") {
+					switch value {
+					case "description", "richText":
+					case "comments":
+						includeComments = true
+					default:
+						err := fmt.Errorf("invalid --include value %q", value)
+						cli.Printer.PrintError("input_error", err.Error(), "Use description, richText, or comments", false)
+						return exitcodes.New(exitcodes.Usage, err)
+					}
+				}
+				if cmd.Flags().Changed("limit") && (flagLimit < 1 || flagLimit > 100) {
+					err := fmt.Errorf("invalid --limit value %d with --include", flagLimit)
+					cli.Printer.PrintError("input_error", err.Error(), "Use a page size from 1 to 100", false)
+					return exitcodes.New(exitcodes.Usage, err)
+				}
+			}
+			if cmd.Flags().Changed("comments-limit") && (flagCommentsLimit < 1 || flagCommentsLimit > 100) {
+				err := fmt.Errorf("invalid --comments-limit value %d", flagCommentsLimit)
+				cli.Printer.PrintError("input_error", err.Error(), "Use a comments limit from 1 to 100", false)
+				return exitcodes.New(exitcodes.Usage, err)
+			}
+
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -119,23 +149,46 @@ Examples:
 				return exitcodes.New(exitcodes.Usage, err)
 			}
 
-			opts := &api.RowListOptions{Query: flagQuery, Filter: filterJSON, Sort: flagSort}
-			paginated := cmd.Flags().Changed("offset") || cmd.Flags().Changed("limit")
+			opts := &api.RowListOptions{Query: flagQuery, Filter: filterJSON, Sort: flagSort, Include: flagInclude}
+			paginated := cmd.Flags().Changed("offset") || cmd.Flags().Changed("limit") || flagInclude != ""
+			autoPage := flagInclude != "" && !cmd.Flags().Changed("limit")
 			if cmd.Flags().Changed("offset") {
 				opts.Offset = &flagOffset
 			}
 			if cmd.Flags().Changed("limit") {
 				opts.Limit = &flagLimit
+			} else if autoPage {
+				limit := 100
+				opts.Limit = &limit
+			}
+			if cmd.Flags().Changed("comments-limit") {
+				opts.CommentsLimit = &flagCommentsLimit
 			}
 			var rows []api.Row
 			var page *api.RowsPage
 			if paginated {
-				page, err = client.RowListPage(context.Background(), boardID, tableID, opts)
+				page, err = client.RowListPage(cmd.Context(), boardID, tableID, opts)
 				if err == nil {
+					for autoPage && page.HasMore {
+						offset := page.Offset + len(page.Rows)
+						if len(page.Rows) == 0 {
+							return apiError(cli, fmt.Errorf("api: empty row page at offset %d with hasMore=true", offset))
+						}
+						opts.Offset = &offset
+						next, err := client.RowListPage(cmd.Context(), boardID, tableID, opts)
+						if err != nil {
+							return apiError(cli, err)
+						}
+						if next.HasMore && len(next.Rows) == 0 {
+							return apiError(cli, fmt.Errorf("api: empty row page at offset %d with hasMore=true", offset))
+						}
+						page.Rows = append(page.Rows, next.Rows...)
+						page.Total, page.HasMore = next.Total, next.HasMore
+					}
 					rows = page.Rows
 				}
 			} else {
-				rows, err = client.RowList(context.Background(), boardID, tableID, opts)
+				rows, err = client.RowList(cmd.Context(), boardID, tableID, opts)
 			}
 			if err != nil {
 				return apiError(cli, err)
@@ -154,9 +207,21 @@ Examples:
 			}
 
 			t := output.NewTable(cli.Printer)
-			t.Header("ID", "Row#", "Owner", "Columns", "Updated")
+			if includeComments {
+				t.Header("ID", "Row#", "Owner", "Columns", "Updated", "Comments")
+			} else {
+				t.Header("ID", "Row#", "Owner", "Columns", "Updated")
+			}
 			for _, r := range rows {
-				t.Row(r.ID, r.RowID, r.Owner, len(r.Columns), r.UpdatedAt.Format("2006-01-02"))
+				if includeComments {
+					count := 0
+					if r.Comments != nil {
+						count = len(*r.Comments)
+					}
+					t.Row(r.ID, r.RowID, r.Owner, len(r.Columns), r.UpdatedAt.Format("2006-01-02"), count)
+				} else {
+					t.Row(r.ID, r.RowID, r.Owner, len(r.Columns), r.UpdatedAt.Format("2006-01-02"))
+				}
 			}
 			t.Render()
 			return nil
@@ -168,7 +233,9 @@ Examples:
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "Filter JSON (inline or @file)")
 	cmd.Flags().StringVar(&flagSort, "sort", "", "Sort spec, e.g. col_a:asc,col_b:desc")
 	cmd.Flags().IntVar(&flagOffset, "offset", 0, "Skip matching rows and opt into paginated output")
-	cmd.Flags().IntVar(&flagLimit, "limit", 0, "Page size (1-1000) and opt into paginated output")
+	cmd.Flags().IntVar(&flagLimit, "limit", 0, "Page size (1-1000, or 1-100 with --include) and opt into paginated output")
+	cmd.Flags().StringVar(&flagInclude, "include", "", "Include description, richText, or comments (comma-separated)")
+	cmd.Flags().IntVar(&flagCommentsLimit, "comments-limit", 20, "Maximum comments per row (1-100)")
 	return cmd
 }
 

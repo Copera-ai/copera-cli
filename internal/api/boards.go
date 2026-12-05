@@ -140,6 +140,7 @@ type Row struct {
 	CreatedAt   time.Time   `json:"createdAt"`
 	UpdatedAt   time.Time   `json:"updatedAt"`
 	Columns     []RowColumn `json:"columns"`
+	Comments    *[]Comment  `json:"comments,omitempty"`
 }
 
 // CommentAuthor holds author details for a row comment.
@@ -274,21 +275,23 @@ func (c *Client) TableGet(ctx context.Context, boardID, tableID string) (*Table,
 
 // ── Row methods ──────────────────────────────────────────────────────────────
 
-// RowListOptions configures filtering and sorting for RowList.
+// RowListOptions configures filtering, sorting, and optional included content for RowListPage.
 //
 // Filter is a JSON-shaped filter (the CLI passes through whatever the user
 // provided; the API validates it). Sort is the raw "col:asc,col:desc" spec.
 // Both are optional.
 type RowListOptions struct {
-	Query  string
-	Filter string
-	Sort   string
-	Offset *int
-	Limit  *int
+	Query         string
+	Filter        string
+	Sort          string
+	Offset        *int
+	Limit         *int
+	Include       string
+	CommentsLimit *int
 }
 
-// RowsPage is returned only when offset or limit is explicitly provided.
-// Omitting both retains the public API's legacy bare-array response.
+// RowsPage is returned when offset, limit, or include is provided.
+// Omitting all three retains the public API's legacy bare-array response.
 type RowsPage struct {
 	Rows    []Row `json:"rows"`
 	Total   int   `json:"total"`
@@ -316,6 +319,9 @@ func (c *Client) RowList(ctx context.Context, boardID, tableID string, opts *Row
 		if opts.Limit != nil {
 			q.Set("limit", fmt.Sprintf("%d", *opts.Limit))
 		}
+		if opts.CommentsLimit != nil {
+			q.Set("commentsLimit", fmt.Sprintf("%d", *opts.CommentsLimit))
+		}
 		if encoded := q.Encode(); encoded != "" {
 			path = path + "?" + encoded
 		}
@@ -329,10 +335,10 @@ func (c *Client) RowList(ctx context.Context, boardID, tableID string, opts *Row
 }
 
 // RowListPage opts into the paginated envelope response. At least one of
-// Offset or Limit must be non-nil.
+// Offset, Limit, or Include must be provided.
 func (c *Client) RowListPage(ctx context.Context, boardID, tableID string, opts *RowListOptions) (*RowsPage, error) {
-	if opts == nil || (opts.Offset == nil && opts.Limit == nil) {
-		return nil, fmt.Errorf("row pagination requires offset or limit")
+	if opts == nil || (opts.Offset == nil && opts.Limit == nil && opts.Include == "") {
+		return nil, fmt.Errorf("row pagination requires offset, limit, or include")
 	}
 	path := fmt.Sprintf("/board/%s/table/%s/rows", boardID, tableID)
 	q := url.Values{}
@@ -350,6 +356,12 @@ func (c *Client) RowListPage(ctx context.Context, boardID, tableID string, opts 
 	}
 	if opts.Limit != nil {
 		q.Set("limit", fmt.Sprintf("%d", *opts.Limit))
+	}
+	if opts.Include != "" {
+		q.Set("include", opts.Include)
+	}
+	if opts.CommentsLimit != nil {
+		q.Set("commentsLimit", fmt.Sprintf("%d", *opts.CommentsLimit))
 	}
 	path += "?" + q.Encode()
 	var page RowsPage

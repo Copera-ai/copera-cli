@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/copera/copera-cli/internal/api"
@@ -209,6 +210,106 @@ func TestRowsList_InvalidFilterJSON(t *testing.T) {
 	}, "")
 	assert.NotEqual(t, 0, res.ExitCode)
 	assert.Contains(t, res.Stderr, "valid JSON")
+}
+
+func TestRowsListInclude_AutoPages(t *testing.T) {
+	var calls atomic.Int32
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/table/table1/rows": func(w http.ResponseWriter, r *http.Request) {
+			q := r.URL.Query()
+			assert.Equal(t, "description,richText,comments", q.Get("include"))
+			assert.Equal(t, "2", q.Get("commentsLimit"))
+			assert.Equal(t, "100", q.Get("limit"))
+			assert.Equal(t, "oauth", q.Get("q"))
+			w.Header().Set("Content-Type", "application/json")
+			switch calls.Add(1) {
+			case 1:
+				assert.Equal(t, "5", q.Get("offset"))
+				_, _ = io.WriteString(w, `{"rows":[{"_id":"r1","description":"legacy text","columns":[{"columnId":"c1","value":"# Notes"}],"comments":[{"_id":"comment1","content":"Hello"}]}],"total":7,"offset":5,"limit":100,"hasMore":true}`)
+			case 2:
+				assert.Equal(t, "6", q.Get("offset"))
+				_, _ = io.WriteString(w, `{"rows":[{"_id":"r2","columns":[],"comments":[]}],"total":7,"offset":6,"limit":100,"hasMore":false}`)
+			default:
+				t.Errorf("unexpected extra page request")
+				w.WriteHeader(http.StatusBadRequest)
+			}
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"rows", "list", "--include", "description,richText,comments", "--comments-limit", "2", "--offset", "5", "--query", "oauth", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, int32(2), calls.Load())
+	var page api.RowsPage
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &page))
+	require.Len(t, page.Rows, 2)
+	assert.Equal(t, "legacy text", page.Rows[0].Description)
+	assert.Equal(t, "# Notes", page.Rows[0].Columns[0].Value)
+	assert.Equal(t, "r2", page.Rows[1].ID)
+	assert.Equal(t, 7, page.Total)
+	assert.Equal(t, 5, page.Offset)
+	assert.Equal(t, 100, page.Limit)
+	assert.False(t, page.HasMore)
+	var included struct {
+		Rows []struct {
+			Comments []api.Comment `json:"comments"`
+		} `json:"rows"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &included))
+	require.Len(t, included.Rows[0].Comments, 1)
+	assert.Equal(t, "Hello", included.Rows[0].Comments[0].Content)
+	assert.NotNil(t, included.Rows[1].Comments, "empty included comments remain an array")
+	assert.Empty(t, included.Rows[1].Comments)
+}
+
+func TestRowsListInclude_ExplicitLimitAndTable(t *testing.T) {
+	var calls atomic.Int32
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/table/table1/rows": func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			assert.Equal(t, "comments", r.URL.Query().Get("include"))
+			assert.Equal(t, "1", r.URL.Query().Get("limit"))
+			assert.False(t, r.URL.Query().Has("commentsLimit"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"rows":[{"_id":"row1","owner":"owner1","columns":[],"comments":[{"_id":"c1"},{"_id":"c2"}]}],"total":9,"offset":0,"limit":1,"hasMore":true}`)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"rows", "list", "--include", "comments", "--limit", "1", "--output", "table"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, int32(1), calls.Load())
+	assert.Contains(t, res.Stdout, "COMMENTS")
+	assert.Regexp(t, `row1.*\b2\s*$`, res.Stdout)
+}
+
+func TestRowsListInclude_InvalidOptions(t *testing.T) {
+	var calls atomic.Int32
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/table/table1/rows": func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			w.WriteHeader(http.StatusBadRequest)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+	for _, tc := range []struct {
+		name string
+		args []string
+		bad  string
+	}{
+		{"unknown include", []string{"--include", "description,invalid"}, "invalid"},
+		{"empty include", []string{"--include", ""}, `\"\"`},
+		{"low comments limit", []string{"--include", "comments", "--comments-limit", "0"}, "0"},
+		{"high comments limit", []string{"--include", "comments", "--comments-limit", "101"}, "101"},
+		{"high page limit", []string{"--include", "comments", "--limit", "101"}, "101"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := testutil.RunCommand(t, append([]string{"rows", "list", "--json"}, tc.args...), "")
+			assert.Equal(t, 2, res.ExitCode)
+			assert.Contains(t, res.Stderr, tc.bad)
+		})
+	}
+	assert.Zero(t, calls.Load())
 }
 
 func TestRowsList_MissingTable(t *testing.T) {

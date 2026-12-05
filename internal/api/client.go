@@ -62,6 +62,7 @@ type APIError struct {
 	ChangedPaths      []string
 	CurrentRevision   int
 	RetryAfterSeconds int
+	HasRetryAfter     bool `json:"-"`
 }
 
 func (e *APIError) Error() string {
@@ -89,10 +90,12 @@ func (e *APIError) ExitCode() int {
 
 func (e *APIError) readRetryAfter(header http.Header) {
 	value := header.Get("Retry-After")
-	if seconds, err := strconv.ParseUint(value, 10, 31); err == nil {
-		e.RetryAfterSeconds = int(seconds)
+	if seconds, err := strconv.ParseUint(value, 10, 64); err == nil {
+		e.RetryAfterSeconds = int(min(seconds, 1<<31-1))
+		e.HasRetryAfter = true
 	} else if at, err := http.ParseTime(value); err == nil {
 		e.RetryAfterSeconds = int(min(max(0, at.Unix()-time.Now().Unix()), 1<<31-1))
+		e.HasRetryAfter = true
 	}
 }
 
@@ -260,30 +263,42 @@ func (c *Client) Download(ctx context.Context, path string) (*http.Response, err
 	if apiErr.Message == "" {
 		apiErr.Message = http.StatusText(resp.StatusCode)
 	}
+	apiErr.readRetryAfter(resp.Header)
 	return nil, apiErr
 }
 
-// do executes a request, retrying up to 2 extra times on 429 with exponential backoff.
+// do retries 429 and transient gateway errors (GET only) up to five times.
 func (c *Client) do(ctx context.Context, method, path string, body, out any) error {
 	return c.doBounded(ctx, method, path, body, out, 0)
 }
 
 func (c *Client) doBounded(ctx context.Context, method, path string, body, out any, limit int64) error {
-	backoff := 3 * time.Second
 	for attempt := 0; ; attempt++ {
 		err := c.doOnce(ctx, method, path, body, out, limit)
 		if err == nil {
 			return nil
 		}
 		apiErr, ok := err.(*APIError)
-		if !ok || apiErr.StatusCode != http.StatusTooManyRequests || attempt >= 2 {
+		if !ok || attempt >= 5 {
 			return err
+		}
+		status := apiErr.StatusCode
+		if status != http.StatusTooManyRequests &&
+			(method != http.MethodGet || (status != http.StatusBadGateway &&
+				status != http.StatusServiceUnavailable && status != http.StatusGatewayTimeout)) {
+			return err
+		}
+		wait := (3 * time.Second) << attempt
+		if apiErr.HasRetryAfter {
+			wait = time.Duration(min(apiErr.RetryAfterSeconds, 60)) * time.Second
+		}
+		if c.verbose != nil {
+			_, _ = fmt.Fprintf(c.verbose, "HTTP %d: waiting %s before retry %d/5\n", status, wait, attempt+1)
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(backoff):
-			backoff *= 2
+		case <-time.After(wait):
 		}
 	}
 }
@@ -475,9 +490,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, out a
 		if apiErr.Message == "" {
 			apiErr.Message = http.StatusText(resp.StatusCode)
 		}
-		if uploadFinished != nil || media != nil {
-			apiErr.readRetryAfter(resp.Header)
-		}
+		apiErr.readRetryAfter(resp.Header)
 		return apiErr
 	}
 
