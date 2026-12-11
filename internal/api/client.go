@@ -79,9 +79,9 @@ var errorDetailKeys = []string{
 	"validOptions",
 }
 
-// errorDetails picks errorDetailKeys from the top level of an error body,
+// extractErrorDetails picks errorDetailKeys from the top level of an error body,
 // falling back to its nested info object.
-func errorDetails(body []byte) map[string]json.RawMessage {
+func extractErrorDetails(body []byte) map[string]json.RawMessage {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(body, &top) != nil {
 		return nil
@@ -524,7 +524,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, out a
 			}
 			apiErr.CurrentRevision = details.CurrentRevision
 			apiErr.RetryAfterSeconds = details.RetryAfterSeconds
-			apiErr.Details = errorDetails(respBody)
+			apiErr.Details = extractErrorDetails(respBody)
 			apiErr.Message = errBody.Error
 			if apiErr.Message == "" {
 				apiErr.Message = errBody.Message
