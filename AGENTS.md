@@ -131,6 +131,61 @@ then call `update-column-content --column <column-id>`.
 
 ---
 
+## Status Workflows and Views
+
+A STATUS column may carry a `workflow` in `copera tables get <table-id> --json`
+(`enabled`, `transitions` with `fromStatusId`/`toStatusId`, required fields and
+approvals, and per-status `statusRules`). Read it before changing a row's
+status. When `rows update` asks for a move the workflow does not allow, the
+structured error on stderr carries `details.allowedTransitions` (plus
+`statusColumnId`, `fromStatusId`, `toStatusId`); a transition with empty
+required fields returns `details.missingColumnIds`. Fill those in the same
+update and retry.
+
+```bash
+copera rows views <board-id> <table-id> --json            # list views
+copera rows view <board-id> <table-id> <view-id> --json   # one view + config (workload, timeline, calendar, gantt, kanban)
+```
+
+---
+
+## Mentions
+
+`rows comment`, `channels message send` and `channels dm send` accept repeatable
+`--mention <user-id>` (up to 20, unique). Each becomes a real mention and
+notifies that member. Resolve ids with `copera workspace members --query <name> --json`
+first; never invent them. Every id must be an active workspace member, or the
+request fails with 400. The JSON result lists them in `mentionedUserIds`.
+
+```bash
+copera rows comment <row-id> --board <board-id> --table <table-id> --content "Ready for review" --mention <user-id> --json
+copera channels message send "Please review" --channel <channel-id> --mention <user-id> --json
+```
+
+---
+
+## Authoring Automations
+
+Needs a token with the `manage_automations` scope. Block ids and input shapes
+are never guessable: take them from `automations blocks`. Board, table, column,
+option and member ids inside a node's `input` must come from the workspace.
+
+```bash
+copera automations blocks --surface board --json                 # board | workforce | contact
+copera automations create --data @automation.json --json         # inert DRAFT: {name, description?, surface, surfaceRef, graph:{nodes,edges}}
+copera automations validate <automation-id> --json               # issues, side effects, draftRevision
+copera automations update-draft <automation-id> --data @fix.json --json   # include draftRevision; graph is replaced whole
+copera automations publish <automation-id> --draft-revision <n> --json    # TURNS IT ON, runs as you
+copera automations archive <automation-id> --force --json        # permanent; use disable to pause
+```
+
+Publish only after `validate` is clean and the user agreed to its side effects.
+A stale revision fails with a conflict whose `details.currentRevision` names
+the current one (re-read, re-validate); blocking issues fail with 422 and
+`details.validationIssues`.
+
+---
+
 ## Designs
 
 Use a token with Designs permission for authoring. `artifacts` remains an
@@ -386,6 +441,7 @@ copera workspace members --query "alice" --json
 # Send a message to a channel or person
 copera channels message send "Deploy done" --channel <channel-id> --json
 copera channels message send "Can you review this?" --user <user-id> --json
+copera channels message send "Heads up" --channel <channel-id> --mention <user-id> --json
 
 # What tables are in a board?
 copera tables list --board $BOARD_ID --json

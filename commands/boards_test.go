@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/copera/copera-cli/internal/testutil"
@@ -747,4 +748,59 @@ func TestTablesColumnsOptionMetadata_RejectsInvalidInput(t *testing.T) {
 		res := testutil.RunCommand(t, args, "")
 		assert.Equal(t, 2, res.ExitCode, "stderr: %s", res.Stderr)
 	}
+}
+
+const workflowTableJSON = `{"_id":"table1","name":"Tasks","board":"board1","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","columns":[` +
+	`{"columnId":"status","label":"Stage","type":"STATUS","order":0,` +
+	`"options":[{"optionId":"todo","label":"To do","color":"grey","order":0},{"optionId":"done","label":"Done","color":"green","order":1}],` +
+	`"workflow":{"enabled":true,"initialStatusId":"todo","transitions":[{"transitionId":"t1","name":"Finish","fromStatusId":"todo","toStatusId":"done","requiredFieldColumnIds":["due"],"requiresApproval":true,"approval":{"mode":"ANY"},"validators":[],"conditions":[]}],"statusRules":[{"statusId":"done","fieldOverrides":[{"columnId":"due","behavior":"READONLY"}]}]}},` +
+	`{"columnId":"due","label":"Due","type":"DATE","order":1,"dateReminderConfig":{"enabled":true}},` +
+	`{"columnId":"votes","label":"Votes","type":"VOTING","order":2,"votingOptions":{"maxVotes":3}},` +
+	`{"columnId":"num","label":"Number","type":"AUTO_NUMBER","order":3,"autoNumberOptions":{"prefix":"T-"}},` +
+	`{"columnId":"spent","label":"Spent","type":"DURATION","order":4,"numberOptions":{"durationFormat":"HH_MM"}}]}`
+
+func TestTablesGet_JSONKeepsEveryColumnField(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/table/table1": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, err := w.Write([]byte(workflowTableJSON))
+			require.NoError(t, err)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"tables", "get", "table1", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.JSONEq(t, workflowTableJSON, res.Stdout)
+}
+
+func TestTablesList_JSONKeepsEveryColumnField(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/tables": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, err := w.Write([]byte(`[` + workflowTableJSON + `]`))
+			require.NoError(t, err)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"tables", "list", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.JSONEq(t, `[`+workflowTableJSON+`]`, res.Stdout)
+}
+
+func TestTablesGet_HumanWorkflowSummary(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/board1/table/table1": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, err := w.Write([]byte(workflowTableJSON))
+			require.NoError(t, err)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"tables", "get", "table1", "--output", "table"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Contains(t, res.Stdout, "workflow: enforced, 1 transition(s): To do -> Done (approval); 1 status rule(s)")
+	assert.Equal(t, 1, strings.Count(res.Stdout, "workflow:"))
 }

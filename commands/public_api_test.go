@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/copera/copera-cli/internal/output"
 	"github.com/copera/copera-cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -228,4 +229,188 @@ func TestContactsLabelsRename(t *testing.T) {
 	require.Equal(t, 0, res.ExitCode, res.Stderr)
 	assert.Equal(t, "VIP", body["from"])
 	assert.Equal(t, "Priority", body["to"])
+}
+
+func TestAutomationsBlocksPassesSurface(t *testing.T) {
+	var surface string
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /automations/blocks": func(w http.ResponseWriter, r *http.Request) {
+			surface = r.URL.Query().Get("surface")
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"blocks": []any{map[string]any{"blockId": "board.row.created"}}})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "blocks", "--surface", "board", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, "board", surface)
+	assert.Contains(t, res.Stdout, "board.row.created")
+}
+
+func TestAutomationsBlocksRejectsUnknownSurface(t *testing.T) {
+	called := false
+	srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called = true }))
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "blocks", "--surface", "meeting", "--json"}, "")
+	assert.Equal(t, 2, res.ExitCode)
+	assert.Contains(t, res.Stderr, "board, workforce or contact")
+	assert.False(t, called)
+}
+
+func TestAutomationsCreatePostsDraftGraph(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/{$}": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			testutil.RespondJSON(w, http.StatusCreated, map[string]any{"_id": "auto1", "draftVersion": map[string]any{"draftRevision": 1}})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+	path := filepath.Join(t.TempDir(), "automation.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"name":"Notify","surface":"board","surfaceRef":{"boardId":"b1"},"graph":{"nodes":[],"edges":[]}}`), 0o600))
+
+	res := testutil.RunCommand(t, []string{"automations", "create", "--data", "@" + path, "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, "Notify", body["name"])
+	assert.Equal(t, "board", body["surface"])
+	assert.Equal(t, map[string]any{"boardId": "b1"}, body["surfaceRef"])
+	assert.Equal(t, map[string]any{"nodes": []any{}, "edges": []any{}}, body["graph"])
+	assert.Contains(t, res.Stdout, `"draftRevision": 1`)
+}
+
+func TestAutomationsUpdateDraftPatchesDraft(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"PATCH /automations/auto1/draft": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"_id": "auto1"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "update-draft", "auto1", "--field", "draftRevision=2", "--field", "name=Renamed", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, float64(2), body["draftRevision"])
+	assert.Equal(t, "Renamed", body["name"])
+}
+
+func TestAutomationsUpdateDraftConflictReportsCurrentRevision(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"PATCH /automations/auto1/draft": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusConflict, map[string]any{
+				"error": "The draft changed", "code": "CONFLICT", "reason": "draft_revision_conflict", "currentRevision": 5,
+			})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "update-draft", "auto1", "--data", `{"draftRevision":4}`, "--json"}, "")
+	assert.NotEqual(t, 0, res.ExitCode)
+	var reported output.StructuredError
+	require.NoError(t, json.Unmarshal([]byte(res.Stderr), &reported))
+	assert.JSONEq(t, `5`, string(reported.Details["currentRevision"]))
+}
+
+func TestAutomationsValidatePostsWithoutBody(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/auto1/validate": func(w http.ResponseWriter, r *http.Request) {
+			data, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			assert.Empty(t, data)
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"valid": true, "draftRevision": 3})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "validate", "auto1", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Contains(t, res.Stdout, `"valid": true`)
+}
+
+func TestAutomationsPublishDraftRevisionFlag(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/auto1/publish": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"status": "enabled"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-revision", "3", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, map[string]any{"draftRevision": float64(3)}, body)
+}
+
+func TestAutomationsPublishAcceptsData(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/auto1/publish": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"status": "enabled"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--data", `{"draftRevision":7}`, "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, float64(7), body["draftRevision"])
+}
+
+func TestAutomationsPublishValidationIssuesReachStructuredError(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/auto1/publish": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusUnprocessableEntity, map[string]any{
+				"error": "The draft has blocking issues", "code": "VALIDATION",
+				"validationIssues": []any{map[string]any{"nodeId": "n1", "severity": "error", "message": "Pick a board"}},
+			})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-revision", "3", "--json"}, "")
+	assert.NotEqual(t, 0, res.ExitCode)
+	var reported output.StructuredError
+	require.NoError(t, json.Unmarshal([]byte(res.Stderr), &reported))
+	assert.JSONEq(t, `[{"nodeId":"n1","severity":"error","message":"Pick a board"}]`, string(reported.Details["validationIssues"]))
+}
+
+func TestAutomationsArchiveIsDestructive(t *testing.T) {
+	called := false
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"DELETE /automations/auto1": func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"status": "archived"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "archive", "auto1", "--no-input", "--json"}, "")
+	assert.Equal(t, 2, res.ExitCode)
+	assert.Contains(t, res.Stderr, "confirmation_required")
+	assert.False(t, called)
+
+	res = testutil.RunCommand(t, []string{"automations", "archive", "auto1", "--force", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.True(t, called)
+	assert.Contains(t, res.Stdout, "archived")
+}
+
+func TestRowsViewGetsOneViewWithConfig(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"GET /board/b1/table/t1/views/v1": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{
+				"_id": "v1", "type": "kanban", "config": map[string]any{"kanban": map[string]any{"groupByColumnId": "status"}},
+			})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"rows", "view", "b1", "t1", "v1", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	var view map[string]any
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &view))
+	assert.Equal(t, "v1", view["_id"])
+	assert.Equal(t, map[string]any{"kanban": map[string]any{"groupByColumnId": "status"}}, view["config"])
 }

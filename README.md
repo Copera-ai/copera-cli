@@ -73,6 +73,14 @@ in a protected directory and prints the backup path before replacement.
 On macOS, updating in a protected directory requires running the command in a
 terminal. The noninteractive error gives the exact command when elevation is needed.
 
+### What's new in 0.22.0
+
+- Author automations from the terminal: `automations blocks --surface`, `create`, `update-draft`, `validate`, `publish --draft-revision` and `archive`. Authoring needs a token with the `manage_automations` scope; `publish` turns the automation on and `archive` is permanent, so it asks for confirmation (or `--force`).
+- `tables get --json` and `tables list --json` now return every column field the API sends, including STATUS column `workflow` (transitions, status rules, approvals), `dateReminderConfig`, `votingOptions`, `autoNumberOptions` and DURATION `numberOptions`. The human output of `tables get` adds a one-line workflow summary under STATUS columns.
+- `rows view <board-id> <table-id> <view-id>` returns one view with its type-specific `config` (workload, timeline, calendar, gantt, kanban).
+- Mention workspace members with repeatable `--mention <user-id>` on `rows comment`, `channels message send` and `channels dm send` (up to 20). Members are notified, and the JSON output lists them in `mentionedUserIds`; channel sends also report the new `messageId`.
+- API errors keep their machine-readable details in the structured error's `details`: `validationIssues` and `currentRevision` for automation drafts, and `statusColumnId`, `fromStatusId`, `toStatusId`, `allowedTransitions` and `missingColumnIds` when a status workflow refuses a row update.
+
 ### What's new in 0.19.0
 
 - Publish an existing static app with `designs init --adopt` and `designs push --wait`. Adoption lists the files to publish, skips hidden paths, refuses credential files, and recommends `designs vendor --all` when it finds supported outside links. Bulk vendoring keeps successful downloads and reports skips.
@@ -219,7 +227,8 @@ copera boards participants remove <participant-id> --board <board-id>
 
 copera tables list --board <board-id>
 copera tables list --board <board-id> --query "tasks"
-copera tables get <table-id> --board <board-id>
+copera tables get <table-id> --board <board-id>          # STATUS columns show a workflow summary
+copera tables get <table-id> --board <board-id> --json   # full column config, including workflow
 copera tables export <table-id> --board <board-id> --view <view-id> --format CSV -o out.csv
 copera tables create --board <board-id> --name "Tasks"
 copera tables update <table-id> --board <board-id> --name "Backlog"
@@ -242,6 +251,7 @@ copera rows query --data @query.json
 copera rows aggregate <board-id> <table-id> --data @aggregation.json
 copera rows bulk <board-id> <table-id> --data @operations.json
 copera rows views <board-id> <table-id>
+copera rows view <board-id> <table-id> <view-id>          # one view with its type-specific config
 copera rows get <row-id> --board <board-id> --table <table-id>
 copera rows get --row 42 --board <board-id> --table <table-id>   # look up by visible Row#
 copera rows create --board <board-id> --table <table-id> --data '{"columns":[{"columnId":"<column-id>","value":"Hello"}]}'
@@ -256,6 +266,7 @@ copera rows column-content <row-id> --board <board-id> --table <table-id> --colu
 copera rows update-column-content <row-id> --board <board-id> --table <table-id> --column <column-id> --content "# Notes"
 
 copera rows comment <row-id> --board <board-id> --table <table-id> --content "Looks good"
+copera rows comment <row-id> --board <board-id> --table <table-id> --content "Ready for review" --mention <user-id>
 copera rows activities <row-id> --board <board-id> --table <table-id> --json
 copera rows comments <row-id> --board <board-id> --table <table-id>
 
@@ -296,6 +307,12 @@ Rows have two separate long-text surfaces:
 For a table column named `Description`, run
 `copera tables get <table-id> --board <board-id> --json` to find the column ID,
 then use `rows update-column-content --column <column-id>`.
+
+A STATUS column may have a `workflow` (see `tables get --json`). When a
+`rows update` asks for a status move the workflow does not allow, the
+structured error's `details` carry `statusColumnId`, `fromStatusId`,
+`toStatusId` and `allowedTransitions`; a transition with empty required fields
+returns the `missingColumnIds` to fill in.
 
 ### Docs
 
@@ -594,6 +611,7 @@ copera channels unarchive <channel-id>
 copera channels message send "Hello" --channel <channel-id>
 copera channels message send "Hello" --user <user-id>
 echo "Deploy done" | copera channels message send --channel <channel-id>
+copera channels message send "Please review" --channel <channel-id> --mention <user-id>
 
 copera channels access --channel <channel-id>
 copera channels participants add --channel <channel-id> --participant <user-id> --role viewer
@@ -601,7 +619,14 @@ copera channels participants set-role <participant-user-id> --channel <channel-i
 copera channels participants remove <participant-user-id> --channel <channel-id> --force
 
 copera channels dm send "Hi there" --user <user-id>
+copera channels dm send "Looping in Ana" --user <user-id> --mention <other-user-id>
 ```
+
+`--mention <user-id>` is repeatable (up to 20) on `rows comment`,
+`channels message send` and `channels dm send`. Each id becomes a real mention
+and notifies that member; take ids from `copera workspace members`. Every id
+must be an active workspace member, or the request fails with 400. Writing
+`[@Name](copera://mentionUser/<user-id>)` in the text also works.
 
 Board `--role` on add can change existing participants' roles. Channel add keeps
 existing roles; use `set-role` to change them (`member` or `viewer`). Everyone in
@@ -645,8 +670,17 @@ copera omni whatsapp send <channel-id> --field phoneNumber=+5511999990000 --fiel
 copera omni whatsapp start <channel-id> --field phoneNumber=+5511999990000
 
 copera automations list
+copera automations get <automation-id> --query-param includeGraph=true
 copera automations run <automation-id> --data @trigger.json
 copera automations retry <run-id>
+
+# Author an automation (token scope: manage_automations)
+copera automations blocks --surface board            # board, workforce or contact
+copera automations create --data @automation.json    # {name, description?, surface, surfaceRef, graph:{nodes,edges}}
+copera automations validate <automation-id>
+copera automations update-draft <automation-id> --data @fix.json   # include draftRevision; send the whole graph
+copera automations publish <automation-id> --draft-revision 3      # turns it on
+copera automations archive <automation-id> --force                 # permanent
 
 copera bookings list
 copera bookings list --status CONFIRMED --from 2026-01-01T00:00:00Z
@@ -668,6 +702,13 @@ Newer structured commands accept `--data '{...}'`, `--data @file.json`, or
 `--data -` for stdin. Repeatable `--field key=value` flags override top-level
 JSON fields, and `--query-param key=value` adds URL query parameters. Destructive
 commands require interactive confirmation or `--force`.
+
+Automation drafts do nothing until `publish`, which turns the automation on
+with no approval step: it then runs by itself as the token user. Validate
+first. A stale `draftRevision` is refused with a conflict whose `details`
+name the `currentRevision`; a draft with blocking issues is refused with 422
+and its `validationIssues`. `archive` stops the automation for good; use
+`disable` to pause it instead.
 
 Inbox requires a Personal Access Token with `access_inbox`, and Omni requires
 `access_omni`; both are deliberately available through REST and the CLI, not
