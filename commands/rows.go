@@ -676,6 +676,7 @@ func newRowsAuthenticateCmd(cli *CLI) *cobra.Command {
 func newRowsCommentCmd(cli *CLI) *cobra.Command {
 	var flagBoard, flagTable string
 	var flagContent, flagVisibility string
+	var flagMentions []string
 
 	cmd := &cobra.Command{
 		Use:   "comment <row-id>",
@@ -686,9 +687,20 @@ Content is read from --content or stdin. HTML is supported in the comment body.
 
 Visibility:
   internal  — visible only to workspace members (default)
-  external  — visible to external collaborators (e.g. customers on the row)`,
+  external  — visible to external collaborators (e.g. customers on the row)
+
+` + mentionHelp + `
+  A mentioned member without access to the row is not notified.
+
+Examples:
+  copera rows comment <row-id> --content "Ready for review" --mention <user-id>
+  copera rows comment <row-id> --content "Ping" --mention <user-a> --mention <user-b>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			mentions, err := mentionUserIDs(cli, flagMentions)
+			if err != nil {
+				return err
+			}
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -726,8 +738,9 @@ Visibility:
 			}
 
 			cmt, err := client.CommentCreate(context.Background(), boardID, tableID, args[0], &api.CreateCommentInput{
-				Content:    content,
-				Visibility: flagVisibility,
+				Content:        content,
+				Visibility:     flagVisibility,
+				MentionUserIDs: mentions,
 			})
 			if err != nil {
 				return apiError(cli, err)
@@ -741,6 +754,9 @@ Visibility:
 			cli.Printer.PrintLine(fmt.Sprintf("Author:     %s <%s>", cmt.Author.Name, cmt.Author.Email))
 			cli.Printer.PrintLine(fmt.Sprintf("Visibility: %s", cmt.Visibility))
 			cli.Printer.PrintLine(fmt.Sprintf("Created:    %s", cmt.CreatedAt.Format("2006-01-02 15:04")))
+			if len(cmt.MentionedUserIDs) > 0 {
+				cli.Printer.PrintLine(fmt.Sprintf("Mentioned:  %s", strings.Join(cmt.MentionedUserIDs, ", ")))
+			}
 			cli.Printer.PrintLine("")
 			cli.Printer.PrintLine(cmt.Content)
 			return nil
@@ -750,6 +766,7 @@ Visibility:
 	cmd.Flags().StringVar(&flagTable, "table", "", "Table ID")
 	cmd.Flags().StringVar(&flagContent, "content", "", "Comment text (reads stdin if not set)")
 	cmd.Flags().StringVar(&flagVisibility, "visibility", "internal", "Comment visibility: internal|external")
+	addMentionFlag(cmd, &flagMentions)
 	return cmd
 }
 

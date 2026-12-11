@@ -63,6 +63,48 @@ type APIError struct {
 	CurrentRevision   int
 	RetryAfterSeconds int
 	HasRetryAfter     bool `json:"-"`
+
+	// Details holds the machine-readable fields of the error body a caller
+	// needs to recover (see errorDetailKeys), exactly as the server sent them.
+	Details map[string]json.RawMessage `json:"-"`
+}
+
+// errorDetailKeys are error-body fields passed through to the CLI's structured
+// error: automation draft/publish refusals (currentRevision, validationIssues),
+// status workflow refusals on row writes (statusColumnId, fromStatusId,
+// toStatusId, allowedTransitions, missingColumnIds) and validOptions.
+var errorDetailKeys = []string{
+	"currentRevision", "validationIssues",
+	"statusColumnId", "fromStatusId", "toStatusId", "allowedTransitions", "missingColumnIds",
+	"validOptions",
+}
+
+// extractErrorDetails picks errorDetailKeys from the top level of an error body,
+// falling back to its nested info object.
+func extractErrorDetails(body []byte) map[string]json.RawMessage {
+	var top map[string]json.RawMessage
+	if json.Unmarshal(body, &top) != nil {
+		return nil
+	}
+	var info map[string]json.RawMessage
+	if raw, ok := top["info"]; ok {
+		_ = json.Unmarshal(raw, &info)
+	}
+	var details map[string]json.RawMessage
+	for _, key := range errorDetailKeys {
+		value, ok := top[key]
+		if !ok {
+			value, ok = info[key]
+		}
+		if !ok || string(value) == "null" {
+			continue
+		}
+		if details == nil {
+			details = make(map[string]json.RawMessage)
+		}
+		details[key] = value
+	}
+	return details
 }
 
 func (e *APIError) Error() string {
@@ -482,6 +524,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, out a
 			}
 			apiErr.CurrentRevision = details.CurrentRevision
 			apiErr.RetryAfterSeconds = details.RetryAfterSeconds
+			apiErr.Details = extractErrorDetails(respBody)
 			apiErr.Message = errBody.Error
 			if apiErr.Message == "" {
 				apiErr.Message = errBody.Message

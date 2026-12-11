@@ -66,7 +66,8 @@ copera connect [<tool>|--list] [--yes] [--dry-run]
 copera disconnect <tool> [--yes]
 copera boards list|get|create|update|delete|participants add|remove   (alias: bases)
 copera tables list|get|export|create|update|delete|columns add|update
-copera rows list|get|create|update|delete|description|column-content|update-column-content|authenticate|comment|comments
+copera rows list|get|create|update|delete|description|column-content|update-column-content|authenticate|comment|comments|activities
+copera rows query|aggregate|bulk|views|view
 copera rows attachments download|upload|delete
 copera rows comments attachments download
 copera docs tree|search|get|content|update|metadata|create|delete
@@ -92,6 +93,8 @@ copera omni whatsapp send|start
 copera omni who-answers get|set|preview|coverage|ai-agents
 copera omni ai-agents list|add|removal-impact|remove
 copera contacts labels list|create|rename|recolor|delete
+copera automations list|get|runs|run-get|run|retry|enable|disable
+copera automations blocks|create|update-draft|validate|publish|archive
 copera notifications list|read|unread|delete
 copera cache status|clean
 copera update [--version] [--force]
@@ -102,6 +105,9 @@ copera completion bash|zsh|fish
 Notes:
 - `rows get` accepts a `--row <number>` flag to look up a row by its visible Row# (alternative to the internal row ID).
 - `auth whoami` shows the authenticated User/Email/User ID plus workspace, active profile, and token source.
+- `rows comment`, `channels message send` and `channels dm send` take repeatable `--mention <user-id>` (max 20, unique) mapped to `mentionUserIds`; helpers live in `commands/mentions.go`.
+- `api.Table` keeps the response bytes it was decoded from and re-encodes to them, so `tables get|list --json` never drops column fields without a Go struct (e.g. STATUS `workflow`). Do not build JSON output from re-encoded typed column structs.
+- `api.APIError.Details` passes recovery fields from error bodies (`currentRevision`, `validationIssues`, `allowedTransitions`, `missingColumnIds`, `statusColumnId`, `fromStatusId`, `toStatusId`, `validOptions`) to the structured error's `details`; extend `errorDetailKeys` in `internal/api/client.go` for new ones.
 
 ### Not Yet Implemented
 ```

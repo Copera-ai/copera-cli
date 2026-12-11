@@ -59,7 +59,7 @@ func apiError(cli *CLI, err error) error {
 			}
 			suggestion = fmt.Sprintf("Copera is limiting requests; wait %d seconds and retry", seconds)
 		}
-		cli.Printer.PrintError("api_error", apiErr.Error(), suggestion, transient)
+		cli.Printer.PrintErrorWithDetails("api_error", apiErr.Error(), suggestion, transient, apiErr.Details)
 		return exitcodes.New(apiErr.ExitCode(), err)
 	}
 	cli.Printer.PrintError("request_failed", err.Error(), "", false)

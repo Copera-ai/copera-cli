@@ -228,12 +228,57 @@ func newTablesGetCmd(cli *CLI) *cobra.Command {
 					line += fmt.Sprintf("  [%s]", joinMax(opts, 5))
 				}
 				cli.Printer.PrintLine(line)
+				if summary := workflowSummary(col); summary != "" {
+					cli.Printer.PrintLine("      " + summary)
+				}
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&flagBoard, "board", "", "Board ID")
 	return cmd
+}
+
+// workflowSummary is one human line about a STATUS column's workflow, with
+// status option ids shown as their labels. --json carries the full workflow.
+func workflowSummary(col api.Column) string {
+	wf := col.Workflow
+	if wf == nil {
+		return ""
+	}
+	labels := make(map[string]string, len(col.Options))
+	for _, o := range col.Options {
+		labels[o.OptionID] = o.Label
+	}
+	label := func(id string) string {
+		if id == "ANY" {
+			return "any"
+		}
+		if l, ok := labels[id]; ok && l != "" {
+			return l
+		}
+		return id
+	}
+	state := "enforced"
+	if !wf.Enabled {
+		state = "not enforced"
+	}
+	moves := make([]string, len(wf.Transitions))
+	for i, t := range wf.Transitions {
+		move := label(t.FromStatusID) + " -> " + label(t.ToStatusID)
+		if t.RequiresApproval {
+			move += " (approval)"
+		}
+		moves[i] = move
+	}
+	summary := fmt.Sprintf("workflow: %s, %d transition(s)", state, len(wf.Transitions))
+	if len(moves) > 0 {
+		summary += ": " + joinMax(moves, 5)
+	}
+	if len(wf.StatusRules) > 0 {
+		summary += fmt.Sprintf("; %d status rule(s)", len(wf.StatusRules))
+	}
+	return summary
 }
 
 // joinMax joins up to max items with ", " and appends "+N more" if truncated.

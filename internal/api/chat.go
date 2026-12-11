@@ -43,20 +43,32 @@ type ChannelListPage struct {
 
 // SendMessageInput is the body for POST /chat/channel/{channelId}/send-message.
 type SendMessageInput struct {
-	Message string `json:"message"`
-	Name    string `json:"name,omitempty"`
+	Message        string   `json:"message"`
+	Name           string   `json:"name,omitempty"`
+	MentionUserIDs []string `json:"mentionUserIds,omitempty"`
+}
+
+// SendMessageResult is returned after a channel message has been queued.
+type SendMessageResult struct {
+	ChannelID        string   `json:"channelId,omitempty"`
+	MessageID        string   `json:"messageId,omitempty"`
+	Queued           bool     `json:"queued,omitempty"`
+	MentionedUserIDs []string `json:"mentionedUserIds,omitempty"`
 }
 
 // DirectMessageInput is the body for POST /chat/direct-message/send-message.
 type DirectMessageInput struct {
-	UserID  string `json:"userId"`
-	Message string `json:"message"`
+	UserID         string   `json:"userId"`
+	Message        string   `json:"message"`
+	MentionUserIDs []string `json:"mentionUserIds,omitempty"`
 }
 
 // DirectMessageResult is returned after a direct message has been queued.
 type DirectMessageResult struct {
-	ChannelID string `json:"channelId"`
-	Queued    bool   `json:"queued"`
+	ChannelID        string   `json:"channelId"`
+	MessageID        string   `json:"messageId,omitempty"`
+	Queued           bool     `json:"queued"`
+	MentionedUserIDs []string `json:"mentionedUserIds,omitempty"`
 }
 
 // ChannelCreateInput is the body for POST /chat/channel.
@@ -127,10 +139,15 @@ func (c *Client) ChannelList(ctx context.Context, opts *ChannelListOptions) (*Ch
 	return &page, nil
 }
 
-// SendMessage sends a text message to a channel. Returns nil on success (204 No Content).
-func (c *Client) SendMessage(ctx context.Context, channelID string, input *SendMessageInput) error {
+// SendMessage sends a text message to a channel. The message is queued (202);
+// the result is empty when the server answers 204 No Content.
+func (c *Client) SendMessage(ctx context.Context, channelID string, input *SendMessageInput) (*SendMessageResult, error) {
 	path := fmt.Sprintf("/chat/channel/%s/send-message", channelID)
-	return c.do(ctx, "POST", path, input, nil)
+	var result SendMessageResult
+	if err := c.do(ctx, "POST", path, input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
 }
 
 // ChannelCreate creates a new text group channel.

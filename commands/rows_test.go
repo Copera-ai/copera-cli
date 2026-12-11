@@ -7,10 +7,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"testing"
 
 	"github.com/copera/copera-cli/internal/api"
+	"github.com/copera/copera-cli/internal/output"
 	"github.com/copera/copera-cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -1231,4 +1233,116 @@ func TestRowsCommentAttachmentsDownload_APIError(t *testing.T) {
 	}, "")
 	assert.Equal(t, 4, res.ExitCode)
 	assert.Contains(t, res.Stderr, "FORBIDDEN: No comment attachment access")
+}
+
+func TestRowsComment_Mentions(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /board/board1/table/table1/row/r1/comment": func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&capturedBody)
+			cmt := sampleCommentResponse("c4")
+			cmt["mentionedUserIds"] = []string{"u2", "u3"}
+			testutil.RespondJSON(w, http.StatusOK, cmt)
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{
+		"rows", "comment", "r1", "--json", "--content", "hi",
+		"--mention", "u2", "--mention", "u3",
+	}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Equal(t, []any{"u2", "u3"}, capturedBody["mentionUserIds"])
+
+	var cmt map[string]any
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &cmt))
+	assert.Equal(t, []any{"u2", "u3"}, cmt["mentionedUserIds"])
+
+	res = testutil.RunCommand(t, []string{
+		"rows", "comment", "r1", "--content", "hi", "--mention", "u2", "--output", "table",
+	}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Contains(t, res.Stdout, "Mentioned:  u2, u3")
+}
+
+func TestRowsComment_NoMentionsOmitsField(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /board/board1/table/table1/row/r1/comment": func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&capturedBody)
+			testutil.RespondJSON(w, http.StatusOK, sampleCommentResponse("c5"))
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"rows", "comment", "r1", "--json", "--content", "hi"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.NotContains(t, capturedBody, "mentionUserIds")
+}
+
+func TestRowsComment_RejectsInvalidMentions(t *testing.T) {
+	srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("invalid mentions reached HTTP")
+	}))
+	setupHomeWithBoard(t, srv.URL)
+
+	tooMany := []string{"rows", "comment", "r1", "--content", "hi"}
+	for i := 0; i < 21; i++ {
+		tooMany = append(tooMany, "--mention", "user"+strconv.Itoa(i))
+	}
+	for _, args := range [][]string{
+		{"rows", "comment", "r1", "--content", "hi", "--mention", "u1", "--mention", "u1"},
+		{"rows", "comment", "r1", "--content", "hi", "--mention", " "},
+		tooMany,
+	} {
+		res := testutil.RunCommand(t, args, "")
+		assert.Equal(t, 2, res.ExitCode, "stderr: %s", res.Stderr)
+	}
+}
+
+func TestRowsUpdate_WorkflowRefusalDetails(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"PATCH /board/board1/table/table1/row/r1": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusBadRequest, map[string]any{
+				"error": "Status transition not allowed", "code": "INVALID",
+				"statusColumnId": "status", "fromStatusId": "todo", "toStatusId": "done",
+				"allowedTransitions": []any{map[string]any{"transitionId": "t1", "name": "Start", "toStatusId": "doing"}},
+			})
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{
+		"rows", "update", "r1", "--json",
+		"--data", `{"columns":[{"columnId":"status","value":"done"}]}`,
+	}, "")
+	assert.NotEqual(t, 0, res.ExitCode)
+	var reported output.StructuredError
+	require.NoError(t, json.Unmarshal([]byte(res.Stderr), &reported))
+	assert.Equal(t, "api_error", reported.Error)
+	assert.JSONEq(t, `"status"`, string(reported.Details["statusColumnId"]))
+	assert.JSONEq(t, `"todo"`, string(reported.Details["fromStatusId"]))
+	assert.JSONEq(t, `"done"`, string(reported.Details["toStatusId"]))
+	assert.JSONEq(t, `[{"transitionId":"t1","name":"Start","toStatusId":"doing"}]`, string(reported.Details["allowedTransitions"]))
+}
+
+func TestRowsUpdate_MissingRequiredFieldsDetails(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"PATCH /board/board1/table/table1/row/r1": func(w http.ResponseWriter, r *http.Request) {
+			testutil.RespondJSON(w, http.StatusBadRequest, map[string]any{
+				"error": "Required fields are empty", "code": "INVALID", "missingColumnIds": []string{"c2"},
+			})
+		},
+	}.Handler())
+	setupHomeWithBoard(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{
+		"rows", "update", "r1", "--json",
+		"--data", `{"columns":[{"columnId":"status","value":"done"}]}`,
+	}, "")
+	assert.NotEqual(t, 0, res.ExitCode)
+	var reported output.StructuredError
+	require.NoError(t, json.Unmarshal([]byte(res.Stderr), &reported))
+	assert.JSONEq(t, `["c2"]`, string(reported.Details["missingColumnIds"]))
+	assert.NotContains(t, reported.Details, "allowedTransitions")
 }

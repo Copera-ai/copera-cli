@@ -109,16 +109,26 @@ type StructuredError struct {
 	Message    string `json:"message"`
 	Suggestion string `json:"suggestion,omitempty"`
 	Transient  bool   `json:"transient"`
+
+	// Details carries machine-readable fields from an API error body, such
+	// as validationIssues or allowedTransitions.
+	Details map[string]json.RawMessage `json:"details,omitempty"`
 }
 
 // PrintError writes a structured JSON error to Err (stderr).
 // It is always written regardless of --quiet.
 func (p *Printer) PrintError(errType, message, suggestion string, transient bool) {
+	p.PrintErrorWithDetails(errType, message, suggestion, transient, nil)
+}
+
+// PrintErrorWithDetails is PrintError with machine-readable details attached.
+func (p *Printer) PrintErrorWithDetails(errType, message, suggestion string, transient bool, details map[string]json.RawMessage) {
 	e := StructuredError{
 		Error:      errType,
 		Message:    message,
 		Suggestion: suggestion,
 		Transient:  transient,
+		Details:    details,
 	}
 	enc := json.NewEncoder(p.Err)
 	enc.SetEscapeHTML(false)

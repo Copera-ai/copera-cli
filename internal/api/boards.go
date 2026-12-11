@@ -95,17 +95,42 @@ type ColumnConfiguration struct {
 	SLAConfig        *SLAConfig           `json:"slaConfig,omitempty"`
 }
 
+// WorkflowTransition is the part of a STATUS column workflow transition the
+// CLI reads for its human summary. The full transition (validators,
+// conditions, approval) is kept in the table's raw JSON.
+type WorkflowTransition struct {
+	TransitionID           string   `json:"transitionId"`
+	Name                   string   `json:"name,omitempty"`
+	FromStatusID           string   `json:"fromStatusId"`
+	ToStatusID             string   `json:"toStatusId"`
+	RequiredFieldColumnIDs []string `json:"requiredFieldColumnIds,omitempty"`
+	RequiresApproval       bool     `json:"requiresApproval"`
+}
+
+// ColumnWorkflow is a STATUS column's workflow, as far as the human output uses it.
+type ColumnWorkflow struct {
+	Enabled         bool                 `json:"enabled"`
+	InitialStatusID string               `json:"initialStatusId,omitempty"`
+	Transitions     []WorkflowTransition `json:"transitions"`
+	StatusRules     []json.RawMessage    `json:"statusRules"`
+}
+
 // Column describes a table column.
 type Column struct {
 	ColumnConfiguration
-	ColumnID string         `json:"columnId"`
-	Label    string         `json:"label"`
-	Type     string         `json:"type"`
-	Order    int            `json:"order"`
-	Options  []ColumnOption `json:"options,omitempty"`
+	ColumnID string          `json:"columnId"`
+	Label    string          `json:"label"`
+	Type     string          `json:"type"`
+	Order    int             `json:"order"`
+	Options  []ColumnOption  `json:"options,omitempty"`
+	Workflow *ColumnWorkflow `json:"workflow,omitempty"`
 }
 
 // Table represents a table within a board, including column definitions.
+//
+// A decoded Table keeps the response bytes it came from and encodes back to
+// them, so JSON output never drops column fields the CLI has no struct for
+// (workflow details, dateReminderConfig, votingOptions, autoNumberOptions...).
 type Table struct {
 	ID        string    `json:"_id"`
 	Name      string    `json:"name"`
@@ -113,6 +138,30 @@ type Table struct {
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	Columns   []Column  `json:"columns"`
+
+	raw json.RawMessage
+}
+
+type tableFields Table
+
+// UnmarshalJSON decodes the typed fields and keeps the original bytes.
+func (t *Table) UnmarshalJSON(data []byte) error {
+	var fields tableFields
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*t = Table(fields)
+	t.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+// MarshalJSON returns the bytes the Table was decoded from, or the typed
+// fields for a Table built in code.
+func (t Table) MarshalJSON() ([]byte, error) {
+	if len(t.raw) > 0 {
+		return t.raw, nil
+	}
+	return json.Marshal(tableFields(t))
 }
 
 // LookupValue holds a foreign row reference in a lookup column.
@@ -169,6 +218,9 @@ type Comment struct {
 	Attachment  *Attachment   `json:"attachment,omitempty"`
 	CreatedAt   time.Time     `json:"createdAt"`
 	UpdatedAt   time.Time     `json:"updatedAt"`
+
+	// MentionedUserIDs is returned by comment creation when the comment mentions members.
+	MentionedUserIDs []string `json:"mentionedUserIds,omitempty"`
 }
 
 // CommentsPage is the paginated response for row comments.
@@ -209,8 +261,9 @@ type AuthenticateRowInput struct {
 
 // CreateCommentInput is the body for POST .../row/{rowId}/comment.
 type CreateCommentInput struct {
-	Content    string `json:"content"`
-	Visibility string `json:"visibility,omitempty"` // internal | external
+	Content        string   `json:"content"`
+	Visibility     string   `json:"visibility,omitempty"` // internal | external
+	MentionUserIDs []string `json:"mentionUserIds,omitempty"`
 }
 
 // ── Board methods ────────────────────────────────────────────────────────────

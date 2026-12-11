@@ -337,18 +337,88 @@ func newContactsCmd(cli *CLI) *cobra.Command {
 	return cmd
 }
 
+const automationAuthoringWorkflow = `Authoring workflow:
+  copera automations blocks --surface board        # block ids and input schemas
+  copera automations create --data @automation.json # inert draft
+  copera automations validate <automation-id>       # blocking issues and side effects
+  copera automations update-draft <automation-id> --data @fix.json
+  copera automations publish <automation-id> --draft-revision <n>
+
+Block ids and input shapes are never guessable: take them from 'automations blocks'.
+Ids of boards, tables, columns, select options and members inside a node's input
+must come from the workspace. Authoring needs a token with the manage_automations scope.`
+
 func newAutomationsCmd(cli *CLI) *cobra.Command {
-	cmd := &cobra.Command{Use: "automations", Short: "Inspect and operate automations"}
+	cmd := &cobra.Command{Use: "automations", Short: "Inspect, operate and author automations", Long: "Inspect, operate and author automations.\n\n" + automationAuthoringWorkflow}
 	addEndpoints(cmd, cli,
 		endpointSpec{Use: "list", Short: "List automations", Method: http.MethodGet, Path: "/automations/"},
-		endpointSpec{Use: "get <automation-id>", Short: "Get an automation", Method: http.MethodGet, Path: "/automations/{0}", Args: 1},
+		endpointSpec{Use: "get <automation-id>", Short: "Get an automation (--query-param includeGraph=true for the block graph and draftVersion.draftRevision)", Method: http.MethodGet, Path: "/automations/{0}", Args: 1},
 		endpointSpec{Use: "runs <automation-id>", Short: "List automation runs", Method: http.MethodGet, Path: "/automations/{0}/runs", Args: 1},
 		endpointSpec{Use: "run-get <run-id>", Short: "Get an automation run", Method: http.MethodGet, Path: "/automations/runs/{0}", Args: 1},
 		endpointSpec{Use: "run <automation-id>", Short: "Run an automation", Method: http.MethodPost, Path: "/automations/{0}/run", Args: 1, Body: true},
 		endpointSpec{Use: "retry <run-id>", Short: "Retry a failed run", Method: http.MethodPost, Path: "/automations/runs/{0}/retry", Args: 1},
 		endpointSpec{Use: "enable <automation-id>", Short: "Enable an automation", Method: http.MethodPost, Path: "/automations/{0}/enable", Args: 1},
 		endpointSpec{Use: "disable <automation-id>", Short: "Disable an automation", Method: http.MethodPost, Path: "/automations/{0}/disable", Args: 1, Destructive: true},
+		endpointSpec{Use: "create", Short: "Create an inert DRAFT automation from a block graph (--data @automation.json with name, surface, surfaceRef, graph{nodes,edges}; optional description)", Method: http.MethodPost, Path: "/automations/", Body: true, BodyRequired: true},
+		endpointSpec{Use: "update-draft <automation-id>", Short: "Edit the draft: name, description and/or the WHOLE graph (--data with draftRevision; 409 draft_revision_conflict names the current revision)", Method: http.MethodPatch, Path: "/automations/{0}/draft", Args: 1, Body: true, BodyRequired: true},
+		endpointSpec{Use: "validate <automation-id>", Short: "Check whether the draft can be published: issues, side effects and draftRevision; nothing is saved or run", Method: http.MethodPost, Path: "/automations/{0}/validate", Args: 1},
+		endpointSpec{Use: "archive <automation-id>", Short: "Archive an automation for good: it stops and can never be edited, published or enabled again (run history is kept)", Method: http.MethodDelete, Path: "/automations/{0}", Args: 1, Destructive: true},
 	)
+	cmd.AddCommand(newAutomationBlocksCmd(cli), newAutomationPublishCmd(cli))
+	return cmd
+}
+
+// newAutomationBlocksCmd lists the block catalog for an authoring surface.
+func newAutomationBlocksCmd(cli *CLI) *cobra.Command {
+	var surface string
+	cmd := newEndpointCmd(cli, endpointSpec{Use: "blocks", Short: "List the blocks an automation graph can use: blockId, version, kind, input/output schema, safety flags, examples", Method: http.MethodGet, Path: "/automations/blocks"})
+	cmd.Long = "List the blocks an automation graph can use on a surface (the same catalog the Copera builder offers). Pass the --surface you are authoring on: the catalog differs per surface.\n\n" + automationAuthoringWorkflow
+	cmd.Flags().StringVar(&surface, "surface", "", "Authoring surface: board, workforce or contact")
+	run := cmd.RunE
+	cmd.RunE = func(c *cobra.Command, args []string) error {
+		if surface != "" {
+			if surface != "board" && surface != "workforce" && surface != "contact" {
+				return usageError(cli, fmt.Errorf("invalid --surface %q: use board, workforce or contact", surface))
+			}
+			if err := c.Flags().Set("query-param", "surface="+surface); err != nil {
+				return usageError(cli, err)
+			}
+		}
+		return run(c, args)
+	}
+	return cmd
+}
+
+// newAutomationPublishCmd publishes a draft revision; --draft-revision is a
+// shortcut for --field draftRevision=N.
+func newAutomationPublishCmd(cli *CLI) *cobra.Command {
+	var revision int
+	cmd := newEndpointCmd(cli, endpointSpec{Use: "publish <automation-id>", Short: "Publish the draft at a revision and TURN THE AUTOMATION ON (--draft-revision N)", Method: http.MethodPost, Path: "/automations/{0}/publish", Args: 1, Body: true, BodyRequired: true})
+	cmd.Long = `Publish the draft at draftRevision and turn the automation on, with no approval step:
+from then on it runs by itself as the token user, with their access. Publish only
+after 'automations validate' is clean and its side effects are agreed.
+
+Refused when the draft changed since it was validated (409 with currentRevision:
+re-read and re-validate), when it has blocking issues (422 with validationIssues),
+or when a publish gate needs a higher role (403). Repeating a successful publish
+is safe. Publishing does not run the automation once; use 'automations run'.
+
+Examples:
+  copera automations publish <automation-id> --draft-revision 3
+  copera automations publish <automation-id> --data '{"draftRevision":3}'`
+	cmd.Flags().IntVar(&revision, "draft-revision", 0, "Draft revision to publish (from validate or get --query-param includeGraph=true)")
+	run := cmd.RunE
+	cmd.RunE = func(c *cobra.Command, args []string) error {
+		if c.Flags().Changed("draft-revision") {
+			if revision < 0 {
+				return usageError(cli, fmt.Errorf("--draft-revision must not be negative"))
+			}
+			if err := c.Flags().Set("field", fmt.Sprintf("draftRevision=%d", revision)); err != nil {
+				return usageError(cli, err)
+			}
+		}
+		return run(c, args)
+	}
 	return cmd
 }
 
@@ -422,5 +492,6 @@ func rowParityCommands(cli *CLI) []*cobra.Command {
 		newEndpointCmd(cli, endpointSpec{Use: "aggregate <board-id> <table-id>", Short: "Aggregate table rows", Method: http.MethodPost, Path: "/board/{0}/table/{1}/rows/aggregate", Args: 2, Body: true, BodyRequired: true}),
 		newEndpointCmd(cli, endpointSpec{Use: "bulk <board-id> <table-id>", Short: "Create, update, or delete rows in bulk", Method: http.MethodPost, Path: "/board/{0}/table/{1}/rows/bulk", Args: 2, Body: true, BodyRequired: true}),
 		newEndpointCmd(cli, endpointSpec{Use: "views <board-id> <table-id>", Short: "List table views", Method: http.MethodGet, Path: "/board/{0}/table/{1}/views", Args: 2}),
+		newEndpointCmd(cli, endpointSpec{Use: "view <board-id> <table-id> <view-id>", Short: "Get one table view with its type-specific config (workload, timeline, calendar, gantt, kanban)", Method: http.MethodGet, Path: "/board/{0}/table/{1}/views/{2}", Args: 3}),
 	}
 }

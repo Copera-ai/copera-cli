@@ -117,6 +117,7 @@ func newChannelMessageSendCmd(cli *CLI) *cobra.Command {
 	var flagChannel string
 	var flagName string
 	var flagUser string
+	var flagMentions []string
 
 	cmd := &cobra.Command{
 		Use:   "send [text]",
@@ -128,9 +129,16 @@ Message content can be provided as an argument or piped from stdin.
 Examples:
   copera channels message send "Hello world" --channel <id>
   copera channels message send "Hello world" --user <user-id>
+  copera channels message send "Please review" --channel <id> --mention <user-id>
   echo "Deploy done" | copera channels message send --channel <id>
-  copera channels message send --channel <id> < report.md`,
+  copera channels message send --channel <id> < report.md
+
+` + mentionHelp,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			mentions, err := mentionUserIDs(cli, flagMentions)
+			if err != nil {
+				return err
+			}
 			client, cfg, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -176,24 +184,14 @@ Examples:
 				}
 
 				result, err := client.SendDirectMessage(context.Background(), &api.DirectMessageInput{
-					UserID:  flagUser,
-					Message: message,
+					UserID:         flagUser,
+					Message:        message,
+					MentionUserIDs: mentions,
 				})
 				if err != nil {
 					return apiError(cli, err)
 				}
-
-				if cli.Printer.IsJSON() {
-					return cli.Printer.PrintJSON(map[string]any{
-						"sent":    true,
-						"user":    flagUser,
-						"channel": result.ChannelID,
-						"queued":  result.Queued,
-					})
-				}
-
-				cli.Printer.Info("Direct message queued for user %s.", flagUser)
-				return nil
+				return printDirectMessageResult(cli, flagUser, result)
 			}
 
 			channelID, err := resolveID(nil, flagChannel, cfg.ChannelID, "channel ID (--channel or config channel_id)")
@@ -204,22 +202,32 @@ Examples:
 			}
 
 			input := &api.SendMessageInput{
-				Message: message,
-				Name:    flagName,
+				Message:        message,
+				Name:           flagName,
+				MentionUserIDs: mentions,
 			}
 
-			if err := client.SendMessage(context.Background(), channelID, input); err != nil {
+			result, err := client.SendMessage(context.Background(), channelID, input)
+			if err != nil {
 				return apiError(cli, err)
 			}
 
 			if cli.Printer.IsJSON() {
-				return cli.Printer.PrintJSON(map[string]any{
+				out := map[string]any{
 					"sent":    true,
 					"channel": channelID,
-				})
+				}
+				if result.MessageID != "" {
+					out["messageId"] = result.MessageID
+				}
+				if len(result.MentionedUserIDs) > 0 {
+					out["mentionedUserIds"] = result.MentionedUserIDs
+				}
+				return cli.Printer.PrintJSON(out)
 			}
 
 			cli.Printer.Info("Message sent to channel %s.", channelID)
+			printMentioned(cli, result.MentionedUserIDs)
 			return nil
 		},
 	}
@@ -227,7 +235,31 @@ Examples:
 	cmd.Flags().StringVar(&flagChannel, "channel", "", "Channel ID")
 	cmd.Flags().StringVar(&flagUser, "user", "", "Workspace user ID for direct message")
 	cmd.Flags().StringVar(&flagName, "name", "", "Display name for the sender (optional)")
+	addMentionFlag(cmd, &flagMentions)
 	return cmd
+}
+
+// printDirectMessageResult prints a queued direct message for both DM send paths.
+func printDirectMessageResult(cli *CLI, userID string, result *api.DirectMessageResult) error {
+	if cli.Printer.IsJSON() {
+		out := map[string]any{
+			"sent":    true,
+			"user":    userID,
+			"channel": result.ChannelID,
+			"queued":  result.Queued,
+		}
+		if result.MessageID != "" {
+			out["messageId"] = result.MessageID
+		}
+		if len(result.MentionedUserIDs) > 0 {
+			out["mentionedUserIds"] = result.MentionedUserIDs
+		}
+		return cli.Printer.PrintJSON(out)
+	}
+
+	cli.Printer.Info("Direct message queued for user %s.", userID)
+	printMentioned(cli, result.MentionedUserIDs)
+	return nil
 }
 
 func newChannelsCreateCmd(cli *CLI) *cobra.Command {
@@ -529,6 +561,7 @@ Examples:
 
 func newChannelDMSendCmd(cli *CLI) *cobra.Command {
 	var flagUser string
+	var flagMentions []string
 
 	cmd := &cobra.Command{
 		Use:   "send [text]",
@@ -539,9 +572,16 @@ Message content can be provided as an argument or piped from stdin.
 
 Examples:
   copera channels dm send "Hello there" --user <user-id>
-  echo "Deploy done" | copera channels dm send --user <user-id>`,
+  echo "Deploy done" | copera channels dm send --user <user-id>
+  copera channels dm send "Loop in Ana" --user <user-id> --mention <other-user-id>
+
+` + mentionHelp,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			mentions, err := mentionUserIDs(cli, flagMentions)
+			if err != nil {
+				return err
+			}
 			client, _, err := requireAPIClient(cli)
 			if err != nil {
 				return err
@@ -579,28 +619,19 @@ Examples:
 			}
 
 			result, err := client.SendDirectMessage(context.Background(), &api.DirectMessageInput{
-				UserID:  flagUser,
-				Message: message,
+				UserID:         flagUser,
+				Message:        message,
+				MentionUserIDs: mentions,
 			})
 			if err != nil {
 				return apiError(cli, err)
 			}
-
-			if cli.Printer.IsJSON() {
-				return cli.Printer.PrintJSON(map[string]any{
-					"sent":    true,
-					"user":    flagUser,
-					"channel": result.ChannelID,
-					"queued":  result.Queued,
-				})
-			}
-
-			cli.Printer.Info("Direct message queued for user %s.", flagUser)
-			return nil
+			return printDirectMessageResult(cli, flagUser, result)
 		},
 	}
 
 	cmd.Flags().StringVar(&flagUser, "user", "", "Workspace user ID (required)")
+	addMentionFlag(cmd, &flagMentions)
 	return cmd
 }
 

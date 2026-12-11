@@ -604,3 +604,97 @@ func TestChannelMessageHistoryPreservesWireEnvelope(t *testing.T) {
 	res = testutil.RunCommand(t, []string{"channels", "message", "list", channel, "--before", cursor, "--after", cursor}, "")
 	assert.Equal(t, 2, res.ExitCode)
 }
+
+func TestSendMessage_Mentions(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /chat/channel/chan1/send-message": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&capturedBody))
+			testutil.RespondJSON(w, http.StatusAccepted, map[string]any{
+				"channelId": "chan1", "messageId": "msg1", "queued": true, "mentionedUserIds": []string{"u2"},
+			})
+		},
+	}.Handler())
+	setupHomeWithChannel(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"channels", "message", "send", "Please review", "--mention", "u2", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Equal(t, []any{"u2"}, capturedBody["mentionUserIds"])
+
+	var out map[string]any
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &out))
+	assert.Equal(t, "chan1", out["channel"])
+	assert.Equal(t, "msg1", out["messageId"])
+	assert.Equal(t, []any{"u2"}, out["mentionedUserIds"])
+}
+
+func TestSendMessage_NoMentionsOmitsField(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /chat/channel/chan1/send-message": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&capturedBody))
+			w.WriteHeader(http.StatusNoContent)
+		},
+	}.Handler())
+	setupHomeWithChannel(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"channels", "message", "send", "Hello", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.NotContains(t, capturedBody, "mentionUserIds")
+	assert.NotContains(t, res.Stdout, "messageId")
+}
+
+func TestSendMessage_DirectMessageMentions(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /chat/direct-message/send-message": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&capturedBody))
+			testutil.RespondJSON(w, http.StatusAccepted, map[string]any{
+				"channelId": "dm1", "messageId": "msg2", "queued": true, "mentionedUserIds": []string{"u3"},
+			})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"channels", "message", "send", "Hi", "--user", "user1", "--mention", "u3", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Equal(t, []any{"u3"}, capturedBody["mentionUserIds"])
+	assert.Contains(t, res.Stdout, `"messageId": "msg2"`)
+}
+
+func TestChannelsDMSend_Mentions(t *testing.T) {
+	var capturedBody map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /chat/direct-message/send-message": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&capturedBody))
+			testutil.RespondJSON(w, http.StatusAccepted, map[string]any{
+				"channelId": "dm1", "messageId": "msg3", "queued": true, "mentionedUserIds": []string{"u4", "u5"},
+			})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{
+		"channels", "dm", "send", "Loop in", "--user", "user1", "--mention", "u4", "--mention", "u5", "--json",
+	}, "")
+	require.Equal(t, 0, res.ExitCode, "stderr: %s", res.Stderr)
+	assert.Equal(t, []any{"u4", "u5"}, capturedBody["mentionUserIds"])
+
+	var out map[string]any
+	require.NoError(t, json.Unmarshal([]byte(res.Stdout), &out))
+	assert.Equal(t, "msg3", out["messageId"])
+	assert.Equal(t, []any{"u4", "u5"}, out["mentionedUserIds"])
+}
+
+func TestChannelsDMSend_RejectsDuplicateMentions(t *testing.T) {
+	srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("duplicate mentions reached HTTP")
+	}))
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{
+		"channels", "dm", "send", "Hi", "--user", "user1", "--mention", "u4", "--mention", "u4",
+	}, "")
+	assert.Equal(t, 2, res.ExitCode)
+	assert.Contains(t, res.Stderr, "repeated")
+}
