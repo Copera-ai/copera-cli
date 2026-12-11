@@ -173,9 +173,9 @@ option and member ids inside a node's `input` must come from the workspace.
 ```bash
 copera automations blocks --surface board --json                 # board | workforce | contact
 copera automations create --data @automation.json --json         # inert DRAFT: {name, description?, surface, surfaceRef, graph:{nodes,edges}}
-copera automations validate <automation-id> --json               # issues, side effects, draftRevision
-copera automations update-draft <automation-id> --data @fix.json --json   # include draftRevision; graph is replaced whole
-copera automations publish <automation-id> --draft-revision <n> --json    # TURNS IT ON, runs as you
+copera automations validate <automation-id> --json               # issues, side effects, draftVersionId, draftRevision
+copera automations update-draft <automation-id> --data @fix.json --json   # include draftVersionId + draftRevision (omit the id only with no draft yet); graph is replaced whole
+copera automations publish <automation-id> --draft-version-id <id> --draft-revision <n> --json    # TURNS IT ON, runs as you
 copera automations archive <automation-id> --force --json        # permanent; use disable to pause
 ```
 

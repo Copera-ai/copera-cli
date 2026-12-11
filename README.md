@@ -75,7 +75,7 @@ terminal. The noninteractive error gives the exact command when elevation is nee
 
 ### What's new in 0.22.0
 
-- Author automations from the terminal: `automations blocks --surface`, `create`, `update-draft`, `validate`, `publish --draft-revision` and `archive`. Authoring needs a token with the `manage_automations` scope; `publish` turns the automation on and `archive` is permanent, so it asks for confirmation (or `--force`).
+- Author automations from the terminal: `automations blocks --surface`, `create`, `update-draft`, `validate`, `publish --draft-version-id --draft-revision` and `archive`. Authoring needs a token with the `manage_automations` scope; `publish` turns the automation on and `archive` is permanent, so it asks for confirmation (or `--force`).
 - `tables get --json` and `tables list --json` now return every column field the API sends, including STATUS column `workflow` (transitions, status rules, approvals), `dateReminderConfig`, `votingOptions`, `autoNumberOptions` and DURATION `numberOptions`. The human output of `tables get` adds a one-line workflow summary under STATUS columns.
 - `rows view <board-id> <table-id> <view-id>` returns one view with its type-specific `config` (workload, timeline, calendar, gantt, kanban).
 - Mention workspace members with repeatable `--mention <user-id>` on `rows comment`, `channels message send` and `channels dm send` (up to 20). Members are notified, and the JSON output lists them in `mentionedUserIds`; channel sends also report the new `messageId`.
@@ -678,8 +678,8 @@ copera automations retry <run-id>
 copera automations blocks --surface board            # board, workforce or contact
 copera automations create --data @automation.json    # {name, description?, surface, surfaceRef, graph:{nodes,edges}}
 copera automations validate <automation-id>
-copera automations update-draft <automation-id> --data @fix.json   # include draftRevision; send the whole graph
-copera automations publish <automation-id> --draft-revision 3      # turns it on
+copera automations update-draft <automation-id> --data @fix.json   # include draftVersionId + draftRevision; send the whole graph
+copera automations publish <automation-id> --draft-version-id <draft-id> --draft-revision 3   # turns it on
 copera automations archive <automation-id> --force                 # permanent
 
 copera bookings list
@@ -705,7 +705,7 @@ commands require interactive confirmation or `--force`.
 
 Automation drafts do nothing until `publish`, which turns the automation on
 with no approval step: it then runs by itself as the token user. Validate
-first. A stale `draftRevision` is refused with a conflict whose `details`
+first. A stale `draftVersionId` or `draftRevision` is refused with a conflict whose `details`
 name the `currentRevision`; a draft with blocking issues is refused with 422
 and its `validationIssues`. `archive` stops the automation for good; use
 `disable` to pause it instead.

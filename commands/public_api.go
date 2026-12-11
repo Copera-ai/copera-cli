@@ -342,7 +342,7 @@ const automationAuthoringWorkflow = `Authoring workflow:
   copera automations create --data @automation.json # inert draft
   copera automations validate <automation-id>       # blocking issues and side effects
   copera automations update-draft <automation-id> --data @fix.json
-  copera automations publish <automation-id> --draft-revision <n>
+  copera automations publish <automation-id> --draft-version-id <id> --draft-revision <n>
 
 Block ids and input shapes are never guessable: take them from 'automations blocks'.
 Ids of boards, tables, columns, select options and members inside a node's input
@@ -360,8 +360,8 @@ func newAutomationsCmd(cli *CLI) *cobra.Command {
 		endpointSpec{Use: "enable <automation-id>", Short: "Enable an automation", Method: http.MethodPost, Path: "/automations/{0}/enable", Args: 1},
 		endpointSpec{Use: "disable <automation-id>", Short: "Disable an automation", Method: http.MethodPost, Path: "/automations/{0}/disable", Args: 1, Destructive: true},
 		endpointSpec{Use: "create", Short: "Create an inert DRAFT automation from a block graph (--data @automation.json with name, surface, surfaceRef, graph{nodes,edges}; optional description)", Method: http.MethodPost, Path: "/automations/", Body: true, BodyRequired: true},
-		endpointSpec{Use: "update-draft <automation-id>", Short: "Edit the draft: name, description and/or the WHOLE graph (--data with draftRevision; 409 draft_revision_conflict names the current revision)", Method: http.MethodPatch, Path: "/automations/{0}/draft", Args: 1, Body: true, BodyRequired: true},
-		endpointSpec{Use: "validate <automation-id>", Short: "Check whether the draft can be published: issues, side effects and draftRevision; nothing is saved or run", Method: http.MethodPost, Path: "/automations/{0}/validate", Args: 1},
+		endpointSpec{Use: "update-draft <automation-id>", Short: "Edit the draft: name, description and/or the WHOLE graph (--data with draftVersionId and draftRevision; omit draftVersionId only when there is no draft yet; 409 draft_revision_conflict names the current revision)", Method: http.MethodPatch, Path: "/automations/{0}/draft", Args: 1, Body: true, BodyRequired: true},
+		endpointSpec{Use: "validate <automation-id>", Short: "Check whether the draft can be published: issues, side effects, draftVersionId and draftRevision; nothing is saved or run", Method: http.MethodPost, Path: "/automations/{0}/validate", Args: 1},
 		endpointSpec{Use: "archive <automation-id>", Short: "Archive an automation for good: it stops and can never be edited, published or enabled again (run history is kept)", Method: http.MethodDelete, Path: "/automations/{0}", Args: 1, Destructive: true},
 	)
 	cmd.AddCommand(newAutomationBlocksCmd(cli), newAutomationPublishCmd(cli))
@@ -389,26 +389,39 @@ func newAutomationBlocksCmd(cli *CLI) *cobra.Command {
 	return cmd
 }
 
-// newAutomationPublishCmd publishes a draft revision; --draft-revision is a
-// shortcut for --field draftRevision=N.
+// newAutomationPublishCmd publishes one exact draft; --draft-version-id and
+// --draft-revision are shortcuts for --field draftVersionId=ID and
+// --field draftRevision=N.
 func newAutomationPublishCmd(cli *CLI) *cobra.Command {
 	var revision int
-	cmd := newEndpointCmd(cli, endpointSpec{Use: "publish <automation-id>", Short: "Publish the draft at a revision and TURN THE AUTOMATION ON (--draft-revision N)", Method: http.MethodPost, Path: "/automations/{0}/publish", Args: 1, Body: true, BodyRequired: true})
-	cmd.Long = `Publish the draft at draftRevision and turn the automation on, with no approval step:
+	var versionID string
+	cmd := newEndpointCmd(cli, endpointSpec{Use: "publish <automation-id>", Short: "Publish an exact draft and TURN THE AUTOMATION ON (--draft-version-id ID --draft-revision N)", Method: http.MethodPost, Path: "/automations/{0}/publish", Args: 1, Body: true, BodyRequired: true})
+	cmd.Long = `Publish the draft draftVersionId at draftRevision and turn the automation on, with no approval step:
 from then on it runs by itself as the token user, with their access. Publish only
 after 'automations validate' is clean and its side effects are agreed.
 
 Refused when the draft changed since it was validated (409 with currentRevision:
 re-read and re-validate), when it has blocking issues (422 with validationIssues),
 or when a publish gate needs a higher role (403). Repeating a successful publish
-is safe. Publishing does not run the automation once; use 'automations run'.
+with the same draftVersionId and draftRevision returns the published automation
+again. Publishing does not run the automation once; use 'automations run'.
 
 Examples:
-  copera automations publish <automation-id> --draft-revision 3
-  copera automations publish <automation-id> --data '{"draftRevision":3}'`
+  copera automations publish <automation-id> --draft-version-id <draft-id> --draft-revision 3
+  copera automations publish <automation-id> --data '{"draftVersionId":"<draft-id>","draftRevision":3}'`
+	cmd.Flags().StringVar(&versionID, "draft-version-id", "", "Draft version id to publish (draftVersionId from validate, or draftVersion._id from get --query-param includeGraph=true)")
 	cmd.Flags().IntVar(&revision, "draft-revision", 0, "Draft revision to publish (from validate or get --query-param includeGraph=true)")
 	run := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
+		if c.Flags().Changed("draft-version-id") {
+			if strings.TrimSpace(versionID) == "" {
+				return usageError(cli, fmt.Errorf("--draft-version-id must not be empty"))
+			}
+			// Quoted so the field stays a JSON string even for an all-digit id.
+			if err := c.Flags().Set("field", fmt.Sprintf("draftVersionId=%q", versionID)); err != nil {
+				return usageError(cli, err)
+			}
+		}
 		if c.Flags().Changed("draft-revision") {
 			if revision < 0 {
 				return usageError(cli, fmt.Errorf("--draft-revision must not be negative"))

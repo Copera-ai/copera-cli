@@ -338,9 +338,24 @@ func TestAutomationsPublishDraftRevisionFlag(t *testing.T) {
 	}.Handler())
 	setupHome(t, srv.URL)
 
-	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-revision", "3", "--json"}, "")
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-version-id", "507f1f77bcf86cd799439011", "--draft-revision", "3", "--json"}, "")
 	require.Equal(t, 0, res.ExitCode, res.Stderr)
-	assert.Equal(t, map[string]any{"draftRevision": float64(3)}, body)
+	assert.Equal(t, map[string]any{"draftVersionId": "507f1f77bcf86cd799439011", "draftRevision": float64(3)}, body)
+}
+
+func TestAutomationsPublishDraftVersionIDStaysAStringWhenAllDigits(t *testing.T) {
+	var body map[string]any
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{
+		"POST /automations/auto1/publish": func(w http.ResponseWriter, r *http.Request) {
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			testutil.RespondJSON(w, http.StatusOK, map[string]any{"status": "enabled"})
+		},
+	}.Handler())
+	setupHome(t, srv.URL)
+
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-version-id", "123456789012345678901234", "--draft-revision", "0", "--json"}, "")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, map[string]any{"draftVersionId": "123456789012345678901234", "draftRevision": float64(0)}, body)
 }
 
 func TestAutomationsPublishAcceptsData(t *testing.T) {
@@ -353,7 +368,7 @@ func TestAutomationsPublishAcceptsData(t *testing.T) {
 	}.Handler())
 	setupHome(t, srv.URL)
 
-	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--data", `{"draftRevision":7}`, "--json"}, "")
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--data", `{"draftVersionId":"507f1f77bcf86cd799439011","draftRevision":7}`, "--json"}, "")
 	require.Equal(t, 0, res.ExitCode, res.Stderr)
 	assert.Equal(t, float64(7), body["draftRevision"])
 }
@@ -369,7 +384,7 @@ func TestAutomationsPublishValidationIssuesReachStructuredError(t *testing.T) {
 	}.Handler())
 	setupHome(t, srv.URL)
 
-	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-revision", "3", "--json"}, "")
+	res := testutil.RunCommand(t, []string{"automations", "publish", "auto1", "--draft-version-id", "507f1f77bcf86cd799439011", "--draft-revision", "3", "--json"}, "")
 	assert.NotEqual(t, 0, res.ExitCode)
 	var reported output.StructuredError
 	require.NoError(t, json.Unmarshal([]byte(res.Stderr), &reported))
