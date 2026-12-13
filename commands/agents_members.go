@@ -52,26 +52,7 @@ func newAgentMembersCmd(cli *CLI) *cobra.Command {
 			if err != nil {
 				return agentError(cli, err)
 			}
-			if preview.DiffHash == "" {
-				return agentError(cli, fmt.Errorf("membership preview did not return a confirmation hash"))
-			}
-			if !yes && !agentInteractive(cli) {
-				diff, err := json.Marshal(preview.Diff)
-				if err != nil {
-					return agentError(cli, err)
-				}
-				msg := "Review the new access and pass --yes to confirm."
-				cli.Printer.PrintErrorWithDetails("confirmation_required", msg, "", false, map[string]json.RawMessage{"diff": diff})
-				return exitcodes.New(exitcodes.Usage, errors.New(msg))
-			}
-			if cli.Printer.IsJSON() {
-				if err := json.NewEncoder(cli.Printer.Err).Encode(preview.Diff); err != nil {
-					return agentError(cli, err)
-				}
-			} else {
-				printAgentReach(cli, preview)
-			}
-			ok, err := confirmAgentYes(cli, yes, "Add these members?")
+			ok, err := confirmAgentReach(cli, preview, yes)
 			if err != nil || !ok {
 				return err
 			}
@@ -97,6 +78,29 @@ func newAgentMembersCmd(cli *CLI) *cobra.Command {
 		group.AddCommand(edit)
 	}
 	return group
+}
+
+func confirmAgentReach(cli *CLI, preview *api.AgentMembersPreview, yes bool) (bool, error) {
+	if preview.DiffHash == "" {
+		return false, agentError(cli, fmt.Errorf("membership preview did not return a confirmation hash"))
+	}
+	if !yes && !agentInteractive(cli) {
+		diff, err := json.Marshal(preview.Diff)
+		if err != nil {
+			return false, agentError(cli, err)
+		}
+		msg := "Review the new access and pass --yes to confirm."
+		cli.Printer.PrintErrorWithDetails("confirmation_required", msg, "", false, map[string]json.RawMessage{"diff": diff})
+		return false, exitcodes.New(exitcodes.Usage, errors.New(msg))
+	}
+	if cli.Printer.IsJSON() {
+		if err := json.NewEncoder(cli.Printer.Err).Encode(preview.Diff); err != nil {
+			return false, agentError(cli, err)
+		}
+	} else {
+		printAgentReach(cli, preview)
+	}
+	return confirmAgentYes(cli, yes, "Add these members?")
 }
 
 func printAgentReach(cli *CLI, preview *api.AgentMembersPreview) {

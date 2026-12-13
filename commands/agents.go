@@ -28,6 +28,7 @@ func newAgentsCmd(cli *CLI) *cobra.Command {
 	addAgentProfileCommands(group, cli)
 	addAgentSettingsCommands(group, cli)
 	group.AddCommand(newAgentMembersCmd(cli))
+	group.AddCommand(newAgentApplyCmd(cli), newAgentExportCmd(cli))
 	addAgentBrainCommands(group, cli)
 	addAgentOpsCommands(group, cli)
 	return group
