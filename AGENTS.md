@@ -186,6 +186,56 @@ the current one (re-read, re-validate); blocking issues fail with 422 and
 
 ---
 
+## Agents
+
+Use `copera agents` on the person's computer with an expiring personal token
+in its own profile. Never keep a **Manage agents** token on a computer where
+agents work. Use `whoami` to check the token. Resolve an agent by install ID
+or unique name and a user by ID or email.
+
+```bash
+copera agents whoami --json
+copera agents list --search Ana --json
+copera agents get ana --json
+copera agents export ana -o ./playbooks/sales-assistant --json
+copera agents apply -f ./playbooks/sales-assistant --dry-run --json
+# Only after approval of the changes and new access
+copera agents apply -f ./playbooks/sales-assistant --yes --json
+
+copera agents instructions get ana -o instructions.md
+copera agents instructions set ana -f instructions.md --expected-version 7 --json
+```
+
+Use `create`, `update`, `pause`, `resume` and `delete` for the agent itself.
+Use `brain`, `skills`, `memory`, `traits` and `knowledge` for content,
+`model`, `speed`, `budget`, `hours` and `routines` for settings, and `members`,
+`computers`, `access`, `channel-access` and `apps` for permissions.
+
+- Start with `agent.json` containing `schemaVersion: 1`, `name`, and `bot`
+  with `family` and `color`. Optional sections include `traits`, `settings`,
+  `members`, `knowledge.links`, `computers` and `secretsNeeded` (names only).
+- Put instructions in `instructions.md`, Markdown items in `skills/` and
+  `memory/`, facts under `##` headings in `knowledge/facts.md`, longer texts
+  in `knowledge/texts/` and routine creation bodies in `routines/*.json`.
+  Keep item keys stable. The default key is the filename without its extension.
+- `agents knowledge add --audience` and `agent.json`'s `knowledge.audience` default
+  to `team`. Use `customers` for customer-facing knowledge. The folder setting
+  covers facts, texts and links. Export writes it only for `customers`.
+  Override the default by setting `audience` to `team` or `customers` on a
+  `knowledge.links` entry or in the front matter of a fact or text file.
+- Apply uses `.copera/agent.json` for the workspace, install ID and digests.
+  Without a link or `--agent`, it creates an agent. Review `changes` and
+  `todo`. Members and computers are add-only. Only the owner can set access.
+  Use `--prune` only with approval to remove absent keyed skills, memories
+  and knowledge. Exit 5 preserves earlier changes. Check the file and retry.
+- Export into an empty folder. Only use `--include-learned` when requested.
+  Export and apply request full knowledge text with `include=text`.
+  `agents knowledge list` omits the text.
+  Export omits the owner, secrets, sign-ins and history. Have the person seal
+  secrets and connect apps in Copera.
+
+---
+
 ## Designs
 
 Use a token with Designs permission for authoring. `artifacts` remains an

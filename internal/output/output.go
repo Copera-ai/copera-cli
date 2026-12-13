@@ -107,6 +107,7 @@ func (p *Printer) Info(format string, args ...any) {
 type StructuredError struct {
 	Error      string `json:"error"`
 	Message    string `json:"message"`
+	Cause      string `json:"cause,omitempty"`
 	Suggestion string `json:"suggestion,omitempty"`
 	Transient  bool   `json:"transient"`
 
@@ -118,14 +119,26 @@ type StructuredError struct {
 // PrintError writes a structured JSON error to Err (stderr).
 // It is always written regardless of --quiet.
 func (p *Printer) PrintError(errType, message, suggestion string, transient bool) {
-	p.PrintErrorWithDetails(errType, message, suggestion, transient, nil)
+	p.PrintErrorWithDetails(errType, message, suggestion, transient, "", nil)
 }
 
-// PrintErrorWithDetails is PrintError with machine-readable details attached.
-func (p *Printer) PrintErrorWithDetails(errType, message, suggestion string, transient bool, details map[string]json.RawMessage) {
+// PrintErrorWithDetails includes the API cause and recovery fields.
+func (p *Printer) PrintErrorWithDetails(errType, message, suggestion string, transient bool, cause string, details map[string]json.RawMessage) {
+	if !p.IsJSON() && (cause != "" || details["reason"] != nil) {
+		if cause != "" {
+			message += " (" + cause + ")"
+		}
+		fmt.Fprintln(p.Err, message)
+		if suggestion != "" {
+			fmt.Fprintln(p.Err, suggestion)
+		}
+		p.errorPrinted = true
+		return
+	}
 	e := StructuredError{
 		Error:      errType,
 		Message:    message,
+		Cause:      cause,
 		Suggestion: suggestion,
 		Transient:  transient,
 		Details:    details,

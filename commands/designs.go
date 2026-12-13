@@ -53,8 +53,8 @@ func designError(cli *CLI, err error) error {
 	}
 	var apiErr *api.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden {
-		cli.Printer.PrintError("api_error", apiErr.Error(),
-			"Check that your personal access token has Designs permission and that Designs are enabled in this workspace", false)
+		cli.Printer.PrintErrorWithDetails("api_error", apiErr.Error(),
+			"Check that your personal access token has Designs permission and that Designs are enabled in this workspace", false, apiErr.Cause, nil)
 		return exitcodes.New(apiErr.ExitCode(), err)
 	}
 	return apiError(cli, err)

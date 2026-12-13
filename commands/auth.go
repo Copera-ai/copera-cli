@@ -9,7 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/copera/copera-cli/internal/api"
 	"github.com/copera/copera-cli/internal/auth"
 	"github.com/copera/copera-cli/internal/config"
 	"github.com/copera/copera-cli/internal/exitcodes"
@@ -208,8 +210,7 @@ func runAuthLoginDirect(cli *CLI, token string) error {
 			cli.Printer.PrintError("write_error", err.Error(), "", false)
 			return exitcodes.New(exitcodes.Error, err)
 		}
-		cli.Printer.Info("✓ Credentials saved to %s (profile: default)", savePath)
-		cli.Printer.Info("  Token: %s", auth.MaskToken(token))
+		reportSavedToken(cli, savePath, "default", token)
 		return nil
 	}
 
@@ -230,8 +231,7 @@ func runAuthLoginDirect(cli *CLI, token string) error {
 		offerGitignore(r, cli, cwd)
 	}
 
-	cli.Printer.Info("✓ Credentials saved to %s (profile: %s)", savePath, profileName)
-	cli.Printer.Info("  Token: %s", auth.MaskToken(token))
+	reportSavedToken(cli, savePath, profileName, token)
 	return nil
 }
 
@@ -269,9 +269,27 @@ func promptTokenAndSave(cli *CLI, r *bufio.Reader) error {
 		offerGitignore(r, cli, cwd)
 	}
 
+	reportSavedToken(cli, savePath, profileName, token)
+	return nil
+}
+
+func reportSavedToken(cli *CLI, savePath, profileName, token string) {
 	cli.Printer.Info("✓ Credentials saved to %s (profile: %s)", savePath, profileName)
 	cli.Printer.Info("  Token: %s", auth.MaskToken(token))
-	return nil
+	if cfg, err := config.Load(config.LoadOpts{FlagProfile: profileName, HomeDir: cli.homeDir}); err == nil {
+		// An environment override may be active. Check the credential just saved.
+		warnAgentToken(cli, cfg.API, token)
+	}
+}
+
+func warnAgentToken(cli *CLI, settings config.APIConfig, token string) {
+	// Bound this optional check even if the API asks the client to retry.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	client := api.New(settings.BaseURL, token, settings.Timeout)
+	if _, err := client.AgentWhoami(ctx); err == nil {
+		fmt.Fprintln(cli.Printer.Err, "Warning: This token can create and change AI agents. Do not keep it on a computer where agents work. Prefer an expiring token in its own profile.")
+	}
 }
 
 func promptProfileName(cli *CLI, r *bufio.Reader) string {
@@ -468,6 +486,7 @@ func newAuthStatusCmd(cli *CLI) *cobra.Command {
 			}
 			if cfg.Token != "" {
 				out.Token = auth.MaskToken(cfg.Token)
+				warnAgentToken(cli, cfg.API, cfg.Token)
 			}
 
 			if cli.Printer.IsJSON() {

@@ -20,6 +20,9 @@ import (
 //go:embed connect_skill/SKILL.md
 var connectSkill string
 
+//go:embed connect_agents_skill/SKILL.md
+var connectAgentsSkill string
+
 var connectAllowedCommands = []string{
 	"auth status",
 	"designs check",
@@ -99,44 +102,48 @@ func (t connectTool) configDir(home string) (string, error) {
 	return dir, nil
 }
 
-func connectSkillPath(dir string) string {
-	return filepath.Join(dir, "skills", connectSkillDir, "SKILL.md")
+func connectSkillPath(dir, name string) string {
+	return filepath.Join(dir, "skills", name, "SKILL.md")
 }
 
-func (t connectTool) skill(home string) (string, []byte, error) {
-	shared := connectSkillPath(filepath.Join(home, ".agents"))
-	if t.name != "claude-code" {
-		return shared, []byte(connectSkill), nil
+func (t connectTool) skills(home string) ([]connectFilePlan, error) {
+	dir := filepath.Join(home, ".agents")
+	designs := connectSkill
+	if t.name == "claude-code" {
+		config, err := t.configDir(home)
+		if err != nil {
+			return nil, err
+		}
+		if strings.EqualFold(config, dir) {
+			return nil, exitcodes.Newf(exitcodes.Conflict, "Claude Code needs its own skill path: %s", config)
+		}
+		dir = config
+		var allowed strings.Builder
+		allowed.WriteString("allowed-tools:")
+		for _, command := range connectAllowedCommands {
+			fmt.Fprintf(&allowed, " Bash(copera %s *)", command)
+		}
+		designs = strings.Replace(connectSkill, "\n---\n", "\n"+allowed.String()+"\n---\n", 1)
 	}
-	dir, err := t.configDir(home)
-	if err != nil {
-		return "", nil, err
-	}
-	path := connectSkillPath(dir)
-	if strings.EqualFold(path, shared) {
-		return "", nil, exitcodes.Newf(exitcodes.Conflict, "Claude Code needs its own skill path: %s", path)
-	}
-	var allowed strings.Builder
-	allowed.WriteString("allowed-tools:")
-	for _, command := range connectAllowedCommands {
-		fmt.Fprintf(&allowed, " Bash(copera %s *)", command)
-	}
-	text := strings.Replace(connectSkill, "\n---\n", "\n"+allowed.String()+"\n---\n", 1)
-	return path, []byte(text), nil
+	return []connectFilePlan{
+		{Path: connectSkillPath(dir, connectSkillDir), after: []byte(designs)},
+		{Path: connectSkillPath(dir, connectAgentsSkillDir), after: []byte(connectAgentsSkill)},
+	}, nil
 }
 
 func (t connectTool) ownsInstallPath(home, path string) bool {
 	if !filepath.IsAbs(path) || path != filepath.Clean(path) {
 		return false
 	}
-	shared := connectSkillPath(filepath.Join(home, ".agents"))
+	name := filepath.Base(filepath.Dir(path))
+	if name != connectSkillDir && name != connectAgentsSkillDir {
+		return t.name == "codex" && path == filepath.Join(filepath.Dir(filepath.Dir(path)), "rules", "copera.rules")
+	}
+	shared := connectSkillPath(filepath.Join(home, ".agents"), name)
 	if t.name == "claude-code" {
-		return !strings.EqualFold(path, shared) && path == connectSkillPath(filepath.Dir(filepath.Dir(filepath.Dir(path))))
+		return !strings.EqualFold(path, shared) && path == connectSkillPath(filepath.Dir(filepath.Dir(filepath.Dir(path))), name)
 	}
-	if path == shared {
-		return true
-	}
-	return t.name == "codex" && path == filepath.Join(filepath.Dir(filepath.Dir(path)), "rules", "copera.rules")
+	return path == shared
 }
 
 func connectCodexRules() []byte {
@@ -163,7 +170,7 @@ func newConnectCmd(cli *CLI) *cobra.Command {
 	var yes, dryRun, list bool
 	cmd := &cobra.Command{
 		Use:   "connect [tool]",
-		Short: "Install a user-level Copera Designs skill or list supported tools",
+		Short: "Install Copera Designs and Agents skills or list supported tools",
 		Args:  connectArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if list && len(args) != 0 {
@@ -193,7 +200,7 @@ func newDisconnectCmd(cli *CLI) *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:   "disconnect <tool>",
-		Short: "Remove the Copera Designs skill and rules owned by Copera",
+		Short: "Remove the skills and rules owned by Copera",
 		Args:  connectArgs(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			home, err := connectHome(cli.homeDir)
@@ -243,11 +250,11 @@ func runConnect(cli *CLI, home string, tool connectTool, yes, dryRun bool) error
 	entry, connected := record.Tools[tool.name]
 	result.Connected = connected
 
-	path, skill, err := tool.skill(home)
+	skills, err := tool.skills(home)
 	if err != nil {
 		return reportConnectError(cli, err)
 	}
-	result.Files = append(result.Files, connectFilePlan{Path: path, after: skill})
+	result.Files = skills
 	if tool.name == "codex" {
 		dir, err := tool.configDir(home)
 		if err != nil {
@@ -315,7 +322,7 @@ func runConnect(cli *CLI, home string, tool connectTool, yes, dryRun bool) error
 	if problem != nil {
 		return reportConnectError(cli, problem)
 	}
-	ok, err := confirmConnectChange(cli, yes, "Install the Copera Designs skill?")
+	ok, err := confirmConnectChange(cli, yes, "Install the Copera Designs and Agents skills?")
 	if err != nil || !ok {
 		if cli.Printer.IsJSON() {
 			return errors.Join(err, cli.Printer.PrintJSON(result))
@@ -326,7 +333,7 @@ func runConnect(cli *CLI, home string, tool connectTool, yes, dryRun bool) error
 		return reportConnectError(cli, err)
 	}
 	result.Connected = true
-	result.NextStep = fmt.Sprintf("Start %s and ask for a Copera Design.", tool.name)
+	result.NextStep = fmt.Sprintf("Start %s and ask for a Copera Design or help setting up an agent.", tool.name)
 	if cfg, err := cli.LoadConfig(); err != nil || cfg.RequireToken() != nil {
 		result.SignIn = "Sign in first: copera auth login"
 	}
@@ -391,19 +398,20 @@ func listConnectTools(cli *CLI, home string) error {
 	for _, tool := range connectTools {
 		_, connected := record.Tools[tool.name]
 		row := connectToolStatus{Tool: tool.name, Detected: tool.detected(home), Connected: connected, SkillStatus: "missing"}
-		path, current, err := tool.skill(home)
+		skills, err := tool.skills(home)
 		if err == nil {
-			installed, err := readConnectFile(home, path)
-			switch {
-			case err != nil:
-				row.SkillStatus = "changed"
-			case installed == nil:
-			case !record.owns(path, sha256Hex(installed)):
-				row.SkillStatus = "changed"
-			case bytes.Equal(installed, current):
-				row.SkillStatus = "current"
-			default:
-				row.SkillStatus = "older"
+			row.SkillStatus = "current"
+			for _, skill := range skills {
+				installed, err := readConnectFile(home, skill.Path)
+				if err != nil || (installed != nil && !record.owns(skill.Path, sha256Hex(installed))) {
+					row.SkillStatus = "changed"
+					break
+				}
+				if installed == nil {
+					row.SkillStatus = "missing"
+				} else if row.SkillStatus == "current" && !bytes.Equal(installed, skill.after) {
+					row.SkillStatus = "older"
+				}
 			}
 		}
 		rows = append(rows, row)
@@ -459,7 +467,7 @@ func runDisconnect(cli *CLI, home string, tool connectTool, yes bool) error {
 		}
 		result.Files = append(result.Files, planned)
 	}
-	ok, err := confirmConnectChange(cli, yes, "Remove the Copera Designs connection for "+tool.name+"?")
+	ok, err := confirmConnectChange(cli, yes, "Remove the Copera connection for "+tool.name+"?")
 	if err != nil || !ok {
 		if cli.Printer.IsJSON() {
 			return errors.Join(err, cli.Printer.PrintJSON(disconnectResult{

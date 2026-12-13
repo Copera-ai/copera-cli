@@ -98,6 +98,7 @@ Documentation: https://developers.copera.ai/`,
 	cmd.AddCommand(
 		newVersionCmd(cli),
 		newAuthCmd(cli),
+		newAgentsCmd(cli),
 		newDocsCmd(cli),
 		newBoardsCmd(cli),
 		newTablesCmd(cli),

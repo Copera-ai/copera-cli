@@ -204,13 +204,81 @@ copera connect <tool> [--yes] [--dry-run]
 copera disconnect <tool> [--yes]
 ```
 
-Connect installs the user-level `copera-designs/SKILL.md` for `claude-code`
+Connect installs the user-level `copera-designs` and `copera-agents` skills for `claude-code`
 (or `claude`), `codex`, `cursor`, or `opencode`. Codex, Cursor, and OpenCode
-share one skill file. Codex also gets a dedicated `rules/copera.rules` file.
+share both skill files. Codex also gets a dedicated `rules/copera.rules` file.
 Writes are limited to those files and the ownership record at
 `~/.copera/connect.json`, all separate from the tools' settings files.
 Disconnect removes tracked files whose contents still match the record, keeping
-the shared skill until its last tool disconnects.
+the shared skills until the last tool disconnects.
+
+### Agents
+
+Use a personal token with **Manage agents** on your own computer. Prefer an
+expiring token in a separate profile. Never keep it on a computer where agents
+work. Run `copera agents whoami` to check access. An agent can be an install ID
+or an unambiguous name. A user can be an ID or email address.
+
+```bash
+copera agents list --search Ana
+copera agents create --name "Ana" --bot visor:mint --budget 10%
+copera agents export ana -o ./playbooks/sales-assistant
+
+# Edit the folder, preview the changes, then confirm access.
+copera agents apply -f ./playbooks/sales-assistant --dry-run
+copera agents apply -f ./playbooks/sales-assistant --yes
+
+# For an instructions-only edit, use the version you read.
+copera agents instructions get ana -o instructions.md
+copera agents instructions set ana -f instructions.md --expected-version 7
+```
+
+| Task | Commands under `copera agents` |
+|---|---|
+| Manage an agent | `whoami`, `list`, `get`, `create`, `update`, `pause`, `resume`, `delete` |
+| Edit what it knows | `instructions`, `brain`, `skills`, `memory`, `traits`, `knowledge` |
+| Set work preferences | `model`, `speed`, `budget`, `hours`, `routines` |
+| Manage access | `members`, `access`, `channel-access`, `computers`, `apps` |
+
+To start from scratch, create a folder containing `agent.json` with at least
+the following fields. The budget is a share of weekly workspace AI usage.
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Ana",
+  "bot": {"family": "visor", "color": "mint"},
+  "settings": {"budget": {"weekly": "10%", "onLimit": "pause"}},
+  "secretsNeeded": ["CRM API key"]
+}
+```
+
+Add `instructions.md`, `skills/*.md`, `memory/*.md`, `knowledge/facts.md`,
+`knowledge/texts/*.md` and `routines/*.json` as needed. Skills use front matter
+with `name`, `when` and optional `key`, followed by numbered steps and optional
+`## Notes`. Memories use `title` and optional `key` above the body. The filename
+without its extension supplies a missing key. Give each fact a `##` heading
+and put its `key` and `pinned: true` between `---` lines below the heading.
+Each routine file contains a routine creation request.
+
+`agents knowledge add` defaults to `--audience team`. Use `--audience customers`
+for customer-facing knowledge. In `agent.json`, `knowledge.audience` applies to
+facts, texts and links and defaults to `team`. Export writes it for `customers`.
+To override the folder default, set `audience` to `team` or `customers` on a link
+in `agent.json` or in the front matter of a fact or text file.
+
+An unlinked folder creates an agent unless you specify `--agent <name-or-id>`.
+The CLI saves the workspace, install ID and file digests in `.copera/agent.json`.
+Apply adds members and computers only after confirmation. Review the reach
+preview before using `--yes`. Use `--prune` to remove absent keyed skills,
+memories and knowledge. On conflict, review the named file and rerun apply.
+
+Export needs an empty directory unless you pass `--force`. Export and apply
+request full knowledge text with `include=text`. `agents knowledge list` omits it.
+Export includes person-written skills and memories by default. Add `--include-learned` for
+readable learned items. Members use email addresses. Linked sources stay
+references. Secrets, app sign-ins, history, computer state and the owner stay
+out of the folder. Seal secrets and connect apps in Copera.
 
 ### Boards and Tables
 

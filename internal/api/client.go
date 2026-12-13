@@ -58,6 +58,7 @@ type APIError struct {
 	StatusCode        int
 	Code              string `json:"code"`
 	Message           string `json:"error"`
+	Cause             string `json:"cause,omitempty"`
 	Reason            string
 	ChangedPaths      []string
 	CurrentRevision   int
@@ -79,8 +80,7 @@ var errorDetailKeys = []string{
 	"validOptions",
 }
 
-// extractErrorDetails picks errorDetailKeys from the top level of an error body,
-// falling back to its nested info object.
+// Preserve nested details and collect recovery fields sent at the top level or in info.
 func extractErrorDetails(body []byte) map[string]json.RawMessage {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(body, &top) != nil {
@@ -91,6 +91,9 @@ func extractErrorDetails(body []byte) map[string]json.RawMessage {
 		_ = json.Unmarshal(raw, &info)
 	}
 	var details map[string]json.RawMessage
+	if raw := top["details"]; raw != nil {
+		_ = json.Unmarshal(raw, &details)
+	}
 	for _, key := range errorDetailKeys {
 		value, ok := top[key]
 		if !ok {
@@ -229,12 +232,14 @@ func (c *Client) uploadMultipart(ctx context.Context, path, filename, mediaType 
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		var errBody struct {
 			Code              string `json:"code"`
+			Cause             string `json:"cause"`
 			Error             string `json:"error"`
 			Message           string `json:"message"`
 			RetryAfterSeconds int    `json:"retryAfterSeconds"`
 		}
 		if json.Unmarshal(respBody, &errBody) == nil {
 			apiErr.Code = errBody.Code
+			apiErr.Cause = errBody.Cause
 			apiErr.RetryAfterSeconds = errBody.RetryAfterSeconds
 			apiErr.Message = errBody.Error
 			if apiErr.Message == "" {
@@ -292,11 +297,13 @@ func (c *Client) Download(ctx context.Context, path string) (*http.Response, err
 	apiErr := &APIError{StatusCode: resp.StatusCode}
 	var errBody struct {
 		Code    string `json:"code"`
+		Cause   string `json:"cause"`
 		Error   string `json:"error"`
 		Message string `json:"message"`
 	}
 	if json.Unmarshal(respBody, &errBody) == nil {
 		apiErr.Code = errBody.Code
+		apiErr.Cause = errBody.Cause
 		apiErr.Message = errBody.Error
 		if apiErr.Message == "" {
 			apiErr.Message = errBody.Message
@@ -499,6 +506,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, out a
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		type errorDetails struct {
 			Code              string   `json:"code"`
+			Cause             string   `json:"cause"`
 			Reason            string   `json:"reason"`
 			ChangedPaths      []string `json:"changedPaths"`
 			Paths             []string `json:"paths"`
@@ -515,6 +523,10 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, out a
 			details := errBody.errorDetails
 			if errBody.Info != nil && errBody.Info.Code != "" {
 				details = *errBody.Info
+			}
+			apiErr.Cause = errBody.Cause
+			if apiErr.Cause == "" && errBody.Info != nil {
+				apiErr.Cause = errBody.Info.Cause
 			}
 			apiErr.Code = details.Code
 			apiErr.Reason = details.Reason
