@@ -70,7 +70,7 @@ func readAgentState(ctx context.Context, c *api.Client, id, user string, f *agen
 		}
 	}
 	if all || prune || len(f.knowledge) > 0 {
-		k, err := c.AgentKnowledge(ctx, id)
+		k, err := c.AgentKnowledge(ctx, id, true)
 		if err != nil {
 			return state, err
 		}

@@ -111,6 +111,7 @@ func TestAgentsErrors(t *testing.T) {
 		code   int
 		want   string
 	}{
+		{"knowledge add " + agentID + " --fact Open --audience public", 0, "", 2, "team"},
 		{"get", 0, "", 2, "<agent>"},
 		{"delete " + agentID, 0, "", 2, "--force"},
 		{"whoami", 403, `{"message":"Denied","code":"FORBIDDEN","cause":"agent_setup_credential_required"}`, 4, `The token needs the "Manage agents" permission (Settings → Personal tokens) and should not be kept on a computer where agents work.`},

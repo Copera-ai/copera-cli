@@ -42,7 +42,8 @@ type agentManifest struct {
 	Settings      agentFolderSettings   `json:"settings"`
 	Members       []agentFolderMember   `json:"members,omitempty"`
 	Knowledge     struct {
-		Links []agentFolderLink `json:"links,omitempty"`
+		Audience string            `json:"audience,omitempty"`
+		Links    []agentFolderLink `json:"links,omitempty"`
 	} `json:"knowledge"`
 	Computers     []string `json:"computers,omitempty"`
 	Omni          []string `json:"omni,omitempty"`
@@ -126,6 +127,10 @@ func readAgentFolder(root *os.Root) (*agentFolder, error) {
 	}
 	if m.Settings.Speed != "" && m.Settings.Speed != "standard" && m.Settings.Speed != "ultra-fast" {
 		return nil, fmt.Errorf("agent.json: speed must be standard or ultra-fast")
+	}
+	m.Knowledge.Audience = cmp.Or(m.Knowledge.Audience, "team")
+	if m.Knowledge.Audience != "team" && m.Knowledge.Audience != "customers" {
+		return nil, fmt.Errorf("agent.json: knowledge.audience must be team or customers")
 	}
 	for _, link := range m.Knowledge.Links {
 		item := api.AgentKnowledgeItem{Key: link.Key, Kind: link.Kind}

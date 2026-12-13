@@ -140,11 +140,12 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 	for _, item := range f.knowledge {
 		sources.reserve(item.Key)
 	}
+	audience := f.manifest.Knowledge.Audience
 	for _, local := range f.knowledge {
 		item := local.AgentKnowledgeItem
 		i, ok := sources.find(item.Key, agentSourceTitle(item))
 		if !ok {
-			input := api.AgentKnowledgeInput{Items: []api.AgentKnowledgeItem{item}}
+			input := api.AgentKnowledgeInput{Audience: audience, Items: []api.AgentKnowledgeItem{item}}
 			p.add("knowledge", "add", local.file, func() error { _, err := c.AddAgentKnowledge(ctx, id, input); return err })
 			continue
 		}
@@ -153,6 +154,9 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 			continue
 		}
 		var patch api.AgentKnowledgePatch
+		if old.Audience != audience {
+			patch.Audience = audience
+		}
 		if item.Title != old.Title {
 			patch.Title = item.Title
 		}

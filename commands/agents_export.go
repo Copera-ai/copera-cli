@@ -166,7 +166,13 @@ func (state agentState) exportFiles(members []agentFolderMember, learned bool) (
 		files[filename("memory", item.Key, item.Title, item.ID, ".md")] = data
 	}
 	var facts strings.Builder
-	for _, item := range state.knowledge.Sources {
+	for i, item := range state.knowledge.Sources {
+		if item.Audience != state.knowledge.Sources[0].Audience {
+			return nil, fmt.Errorf("cannot export mixed knowledge audiences: agent.json supports one knowledge.audience")
+		}
+		if i == 0 && item.Audience != "team" {
+			m.Knowledge.Audience = item.Audience
+		}
 		switch item.Kind {
 		case "fact":
 			fmt.Fprintf(&facts, "## %s\n---\n", item.Title)

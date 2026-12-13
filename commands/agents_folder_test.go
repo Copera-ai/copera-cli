@@ -56,6 +56,7 @@ func TestAgentsApply(t *testing.T) {
 		{"create and replay", "", "", 0, []string{"POST /native-agents/", "PUT /instructions"}},
 		{"dry run", "", "--dry-run", 0, nil},
 		{"key then name", "", "--agent " + agentID, 0, []string{"PATCH /skills/one", "PATCH /skills/two"}},
+		{"knowledge", `,"knowledge":{"audience":"customers","links":[{"kind":"doc","id":"ref","key":"doc"}]}`, "--agent " + agentID, 0, []string{"POST /knowledge", "PATCH /knowledge/k"}},
 		{"prune keyed only", "", "--agent " + agentID + " --prune", 0, []string{"DELETE /skills/old", "DELETE /memories/old", "DELETE /knowledge/old"}},
 		{"conflict", "", "--agent " + agentID, 5, []string{"PUT /instructions"}},
 		{"typo", `,"settings":{"spede":"standard"}`, "", 2, nil},
@@ -74,11 +75,15 @@ func TestAgentsApply(t *testing.T) {
 					require.NoError(t, os.WriteFile(filepath.Join(dir, "skills", key+".md"), []byte("---\nname: "+name+"\nwhen: Today\n---\n1. Read"), 0600))
 				}
 				reads["/brain/items?part=SKILLS"] = `{"items":[{"id":"two","key":"other","name":"Exact"},{"id":"three","key":"third","name":"Other"},{"id":"one","key":"first","name":"Old"}]}`
+			case "knowledge":
+				require.NoError(t, os.Mkdir(filepath.Join(dir, "knowledge"), 0700))
+				require.NoError(t, os.WriteFile(filepath.Join(dir, "knowledge/facts.md"), []byte("## Hours\nOpen"), 0600))
+				reads["/knowledge?include=text"] = `{"sources":[{"id":"k","key":"hours","kind":"fact","title":"Hours","text":"Open","audience":"team"}]}`
 			case "prune keyed only":
 				const items = `[{"id":"old","key":"old"},{"id":"unkeyed"},{"id":"learned","writtenBy":"agent"}]`
 				reads["/brain/items?part=SKILLS"] = `{"items":` + items + `}`
 				reads["/brain/items?part=LONG"] = `{"items":` + items + `}`
-				reads["/knowledge"] = `{"sources":` + items + `}`
+				reads["/knowledge?include=text"] = `{"sources":` + items + `}`
 			}
 			var writes []string
 			agentFolderServer(t, reads, func(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +103,12 @@ func TestAgentsApply(t *testing.T) {
 						return
 					}
 					reads["/instructions"] = `{"instructions":"Hello","version":8}`
+					io.WriteString(w, "{}")
+				case "POST /knowledge":
+					assert.JSONEq(t, `{"audience":"customers","items":[{"kind":"doc","documentId":"ref","key":"doc"}]}`, string(body))
+					io.WriteString(w, "{}")
+				case "PATCH /knowledge/k":
+					assert.JSONEq(t, `{"audience":"customers"}`, string(body))
 					io.WriteString(w, "{}")
 				case "POST /members/preview":
 					io.WriteString(w, `{"diff":{"items":[{"name":"Payroll"}]},"diffHash":"hash"}`)
@@ -139,7 +150,7 @@ func TestAgentsExport(t *testing.T) {
 		"/brain/items?part=SKILLS":      `{"items":[{"writtenBy":"person","id":"s","key":"report","name":"Report","when":"Monday","steps":["Read"]},{"writtenBy":"agent","id":"a","name":"Learned","when":"Today","steps":["Read"]}]}`,
 		"/brain/items?part=LONG":        `{"items":[{"writtenBy":"person","id":"m","title":"Hours","body":"Weekdays"},{"writtenBy":"agent","id":"b","title":"Learned","body":"Private"}]}`,
 		"/brain/items?part=PERSONALITY": `{"items":[{"title":"Direct","text":"Be brief"}]}`,
-		"/knowledge":                    `{"sources":[{"id":"k","kind":"fact","key":"hours","title":"Hours","text":"Open weekdays\n## Exceptions\nClosed on holidays","pinned":true},{"id":"t","kind":"text","title":"FAQ","text":"Answers"},{"id":"d","kind":"doc","documentId":"ref","key":"doc","text":"Private"}]}`,
+		"/knowledge?include=text":       `{"sources":[{"id":"k","kind":"fact","audience":"customers","key":"hours","title":"Hours","text":"Open weekdays\n## Exceptions\nClosed on holidays","pinned":true},{"id":"t","kind":"text","audience":"customers","title":"FAQ","text":"Answers"},{"id":"d","kind":"doc","audience":"customers","documentId":"ref","key":"doc","text":"Private"}]}`,
 		"/members":                      `{"members":[{"userId":"` + folderOwner + `","role":"ADMIN"},{"userId":"` + agentUser + `","role":"MEMBER"}]}`,
 		"/model":                        `{"level":"auto","effort":"high"}`,
 		"/budget":                       `{"weeklyBasisPoints":1050,"onLimit":"ASK_ADMIN"}`,
@@ -153,6 +164,8 @@ func TestAgentsExport(t *testing.T) {
 	res := testutil.RunCommand(t, args, "")
 	require.Zero(t, res.ExitCode, res.Stderr)
 	manifest := readFile(t, filepath.Join(dir, "agent.json"))
+	assert.Contains(t, manifest, `"audience": "customers"`)
+	assert.Contains(t, readFile(t, filepath.Join(dir, "knowledge", "facts.md")), "Open weekdays")
 	assert.Contains(t, manifest, "member@test.com")
 	assert.NotContains(t, manifest, folderOwner)
 	assert.NotContains(t, manifest, "Private")
@@ -167,4 +180,13 @@ func TestAgentsExport(t *testing.T) {
 	require.Zero(t, res.ExitCode, res.Stderr)
 	assert.Contains(t, res.Stdout, `"changes": []`)
 	assert.Equal(t, 5, testutil.RunCommand(t, args, "").ExitCode)
+}
+
+func TestAgentsExportMixedKnowledge(t *testing.T) {
+	agentFolderServer(t, map[string]string{
+		"/knowledge?include=text": `{"sources":[{"kind":"doc","audience":"team"},{"kind":"doc","audience":"customers"}]}`,
+	}, nil)
+	res := testutil.RunCommand(t, []string{"agents", "export", agentID, "-o", t.TempDir(), "--json"}, "")
+	require.NotZero(t, res.ExitCode)
+	assert.Contains(t, res.Stderr, "audience")
 }

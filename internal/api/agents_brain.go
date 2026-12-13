@@ -135,7 +135,7 @@ type AgentKnowledgeItem struct {
 
 type AgentKnowledgeInput struct {
 	Items    []AgentKnowledgeItem `json:"items"`
-	Audience string               `json:"audience,omitempty"`
+	Audience string               `json:"audience"`
 }
 
 type AgentKnowledgePatch struct {
@@ -264,9 +264,13 @@ func (c *Client) RestoreAgentSkillVersion(ctx context.Context, id, item string, 
 	return &out, err
 }
 
-func (c *Client) AgentKnowledge(ctx context.Context, id string) (*AgentKnowledge, error) {
+func (c *Client) AgentKnowledge(ctx context.Context, id string, includeText bool) (*AgentKnowledge, error) {
 	var out AgentKnowledge
-	err := c.do(ctx, http.MethodGet, agentPath(id)+"/knowledge", nil, &out)
+	path := agentPath(id) + "/knowledge"
+	if includeText {
+		path += "?include=text"
+	}
+	err := c.do(ctx, http.MethodGet, path, nil, &out)
 	return &out, err
 }
 

@@ -111,7 +111,7 @@ func addAgentBrainCommands(parent *cobra.Command, cli *CLI) {
 	)
 	knowledge.AddCommand(
 		agentCommand(cli, "list <agent>", "List knowledge sources", 1, func(cmd *cobra.Command, c *api.Client, args []string) error {
-			out, err := c.AgentKnowledge(cmd.Context(), args[0])
+			out, err := c.AgentKnowledge(cmd.Context(), args[0], false)
 			return agentResult(cli, out, err)
 		}),
 		agentCommand(cli, "remove <agent> <id>", "Remove a knowledge source", 2, func(cmd *cobra.Command, c *api.Client, args []string) error {
@@ -241,9 +241,12 @@ func agentTraitWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 func agentKnowledgeWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 	edit := argc == 2
 	var item api.AgentKnowledgeItem
-	var file string
+	var file, audience string
 	var text bool
 	cmd := agentCommand(cli, use, "Write a knowledge source", argc, func(cmd *cobra.Command, c *api.Client, args []string) error {
+		if !edit && audience != "team" && audience != "customers" {
+			return agentUsage(cli, fmt.Errorf("--audience must be team or customers"))
+		}
 		if file != "" && !text {
 			return agentUsage(cli, fmt.Errorf("use --text with --file"))
 		}
@@ -285,7 +288,7 @@ func agentKnowledgeWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 		if item.Kind == "doc" && item.Title != "" {
 			return agentUsage(cli, fmt.Errorf("--doc cannot be combined with --title"))
 		}
-		input := api.AgentKnowledgeInput{Items: []api.AgentKnowledgeItem{item}}
+		input := api.AgentKnowledgeInput{Audience: audience, Items: []api.AgentKnowledgeItem{item}}
 		out, err := c.AddAgentKnowledge(cmd.Context(), args[0], input)
 		return agentResult(cli, out, err)
 	})
@@ -294,6 +297,7 @@ func agentKnowledgeWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 	cmd.Flags().BoolVar(&text, "text", false, "Read text from a file or stdin")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "File for --text (default stdin)")
 	if !edit {
+		cmd.Flags().StringVar(&audience, "audience", "team", "Knowledge audience (team or customers)")
 		cmd.Flags().StringVar(&item.Key, "key", "", "Stable source key")
 		cmd.Flags().StringVar(&item.DocumentID, "doc", "", "Document ID")
 		cmd.Flags().StringVar(&item.DriveContentID, "drive-file", "", "Drive file ID")

@@ -172,6 +172,11 @@
                       "type": "string"
                     },
                     "status": {
+                      "enum": [
+                        "active",
+                        "paused",
+                        "pending"
+                      ],
                       "type": "string"
                     },
                     "replayed": {
@@ -203,6 +208,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -251,6 +264,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -302,6 +323,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -625,6 +651,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -673,6 +707,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -724,6 +766,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1217,6 +1264,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1265,6 +1320,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1316,6 +1379,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1519,6 +1587,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1567,6 +1643,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1618,6 +1702,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1767,6 +1856,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1815,6 +1912,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -1866,6 +1971,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2019,6 +2129,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2067,6 +2185,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2114,6 +2240,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -2295,6 +2442,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2343,6 +2498,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2390,6 +2553,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -2567,6 +2751,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2615,6 +2807,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2662,6 +2862,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -2907,6 +3128,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -2955,6 +3184,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3001,25 +3238,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -3319,6 +3551,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3367,6 +3607,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3413,25 +3661,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -3593,6 +3836,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3641,6 +3892,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3687,25 +3946,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -3852,6 +4106,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3900,6 +4162,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -3951,6 +4221,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4129,6 +4404,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4177,6 +4460,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4228,6 +4519,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4396,6 +4692,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4444,6 +4748,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4491,6 +4803,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -4696,6 +5029,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4744,6 +5085,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -4791,6 +5140,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -4996,6 +5366,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5044,6 +5422,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5091,6 +5477,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -5269,6 +5676,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5317,6 +5732,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5364,6 +5787,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -5521,6 +5965,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5569,6 +6021,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5616,6 +6076,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -5792,6 +6273,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5840,6 +6329,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -5891,6 +6388,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6092,6 +6594,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6140,6 +6650,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6191,6 +6709,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6392,6 +6915,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6440,6 +6971,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6491,6 +7030,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6689,6 +7233,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6737,6 +7289,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6788,6 +7348,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -6873,6 +7438,17 @@
         ],
         "description": "Read the knowledge card. Requires manage_agents.",
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text"
+              ]
+            },
+            "in": "query",
+            "name": "include",
+            "required": false
+          },
           {
             "schema": {
               "pattern": "^[0-9a-fA-F]{24}$",
@@ -7067,6 +7643,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -7115,6 +7699,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -7161,25 +7753,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -7503,7 +8090,8 @@
                   }
                 },
                 "required": [
-                  "items"
+                  "items",
+                  "audience"
                 ]
               }
             }
@@ -7527,7 +8115,7 @@
         "x-codeSamples": [
           {
             "lang": "curl",
-            "source": "curl -X POST -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d '{\"items\":[{\"kind\":\"fact\",\"text\":\"Open weekdays\",\"key\":\"hours\"}]}' \"https://api.copera.ai/public/v1/native-agents/$INSTALL_ID/knowledge\""
+            "source": "curl -X POST -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d '{\"audience\":\"team\",\"items\":[{\"kind\":\"fact\",\"text\":\"Open weekdays\",\"key\":\"hours\"}]}' \"https://api.copera.ai/public/v1/native-agents/$INSTALL_ID/knowledge\""
           }
         ],
         "responses": {
@@ -7677,6 +8265,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -7725,6 +8321,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -7771,25 +8375,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -7985,6 +8584,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8033,6 +8640,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8079,25 +8694,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -8246,6 +8856,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8294,6 +8912,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8340,25 +8966,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -8509,6 +9130,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8557,6 +9186,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8603,25 +9240,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -8789,6 +9421,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8837,6 +9477,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -8888,6 +9536,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9169,6 +9822,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9217,6 +9878,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9268,6 +9937,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9502,6 +10176,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9550,6 +10232,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9601,6 +10291,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9776,6 +10471,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9824,6 +10527,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -9870,25 +10581,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -10062,6 +10768,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10110,6 +10824,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10156,25 +10878,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -10323,6 +11040,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10371,6 +11096,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10417,25 +11150,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -10562,10 +11290,21 @@
                       "maxLength": 24,
                       "description": "ObjectId",
                       "type": "string"
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
-                    "id"
+                    "id",
+                    "key"
                   ]
                 }
               }
@@ -10586,6 +11325,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10634,6 +11381,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10680,25 +11435,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -10848,6 +11598,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10896,6 +11654,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -10947,6 +11713,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11126,6 +11897,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11174,6 +11953,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11225,6 +12012,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11367,6 +12159,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11415,6 +12215,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11466,6 +12274,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11608,6 +12421,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11656,6 +12477,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -11707,6 +12536,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -12205,6 +13039,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -12253,6 +13095,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -12300,6 +13150,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -13126,6 +13997,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -13174,6 +14053,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -13221,6 +14108,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -14066,6 +14974,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -14114,6 +15030,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -14161,6 +15085,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -14313,6 +15258,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -14361,6 +15314,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -14408,6 +15369,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -14908,6 +15890,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -14956,6 +15946,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -15003,6 +16001,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -15503,6 +16522,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -15551,6 +16578,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -15598,6 +16633,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -15768,6 +16824,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -15816,6 +16880,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -15863,6 +16935,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -16054,6 +17147,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16102,6 +17203,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16148,25 +17257,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -16354,6 +17458,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16402,6 +17514,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16448,25 +17568,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -16615,6 +17730,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16663,6 +17786,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16709,25 +17840,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -16854,10 +17980,21 @@
                       "maxLength": 24,
                       "description": "ObjectId",
                       "type": "string"
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
-                    "id"
+                    "id",
+                    "key"
                   ]
                 }
               }
@@ -16878,6 +18015,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16926,6 +18071,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -16972,25 +18125,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -17221,6 +18369,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17269,6 +18425,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17315,25 +18479,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -17469,10 +18628,21 @@
                       "maxLength": 24,
                       "description": "ObjectId",
                       "type": "string"
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
-                    "id"
+                    "id",
+                    "key"
                   ]
                 }
               }
@@ -17493,6 +18663,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17541,6 +18719,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17587,25 +18773,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -17744,6 +18925,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17792,6 +18981,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -17843,6 +19040,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18001,6 +19203,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18049,6 +19259,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18100,6 +19318,11 @@
                     },
                     "cause": {
                       "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18269,6 +19492,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18317,6 +19548,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18363,25 +19602,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -18555,6 +19789,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18603,6 +19845,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18649,25 +19899,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -18816,6 +20061,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18864,6 +20117,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -18910,25 +20171,20 @@
                     "code": {
                       "type": "string"
                     },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
                     "details": {
+                      "additionalProperties": true,
                       "type": "object",
-                      "properties": {
-                        "existingId": {
-                          "pattern": "^[0-9a-fA-F]{24}$",
-                          "minLength": 24,
-                          "maxLength": 24,
-                          "description": "ObjectId",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "existingId"
-                      ]
+                      "properties": {}
                     }
                   },
                   "required": [
-                    "message",
-                    "code"
+                    "message"
                   ]
                 }
               }
@@ -19186,6 +20442,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -19234,6 +20498,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -19281,6 +20553,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -19601,6 +20894,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -19649,6 +20950,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -19696,6 +21005,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -19956,6 +21286,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -20004,6 +21342,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -20051,6 +21397,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
@@ -20340,6 +21707,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -20388,6 +21763,14 @@
                     },
                     "ref": {
                       "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
                     }
                   },
                   "required": [
@@ -20435,6 +21818,27 @@
                       "type": "string"
                     },
                     "ref": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "additionalProperties": true,
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "runningRunId": {
+                      "pattern": "^[0-9a-fA-F]{24}$",
+                      "minLength": 24,
+                      "maxLength": 24,
+                      "description": "ObjectId",
+                      "type": "string"
+                    },
+                    "resumeAt": {
                       "type": "string"
                     }
                   },
