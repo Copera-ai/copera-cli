@@ -66,6 +66,7 @@ type ArtifactManifest struct {
 
 // ArtifactFileRef is one source file of a version (inventory only, no content).
 type ArtifactFileRef struct {
+	AgentConfig   bool   `json:"agentConfig,omitempty"`
 	Path          string `json:"path"`
 	MediaType     string `json:"mediaType"`
 	ContentDigest string `json:"contentDigest"`

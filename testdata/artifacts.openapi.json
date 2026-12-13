@@ -14028,28 +14028,67 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "type": "object",
-                "properties": {
-                  "artifactId": {
-                    "pattern": "^[a-f0-9]{24}$",
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "properties": {
+                      "artifactId": {
+                        "pattern": "^[a-f0-9]{24}$",
+                        "type": "string"
+                      },
+                      "versionId": {
+                        "pattern": "^[a-f0-9]{24}$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "artifactId",
+                      "versionId",
+                      "name"
+                    ]
                   },
-                  "versionId": {
-                    "pattern": "^[a-f0-9]{24}$",
-                    "type": "string"
-                  },
-                  "name": {
-                    "minLength": 1,
-                    "maxLength": 80,
-                    "pattern": "\\S",
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "properties": {
+                      "artifactId": {
+                        "pattern": "^[a-f0-9]{24}$",
+                        "type": "string"
+                      },
+                      "versionId": {
+                        "pattern": "^[a-f0-9]{24}$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "systemId": {
+                        "pattern": "^[a-f0-9]{24}$",
+                        "type": "string"
+                      },
+                      "expectedRevision": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "artifactId",
+                      "versionId",
+                      "name",
+                      "systemId",
+                      "expectedRevision"
+                    ]
                   }
-                },
-                "required": [
-                  "artifactId",
-                  "versionId",
-                  "name"
                 ]
               }
             }

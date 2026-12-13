@@ -73,6 +73,10 @@ in a protected directory and prints the backup path before replacement.
 On macOS, updating in a protected directory requires running the command in a
 terminal. The noninteractive error gives the exact command when elevation is needed.
 
+### Unreleased
+
+- Update an existing Design system from a pinned version with `systems save-from --system --expected-revision`. Use `systems fork` for the entire project and `systems rollout` to [preview and apply changes to linked drafts](#linked-design-projects).
+
 ### What's new in 0.22.0
 
 - Author automations from the terminal: `automations blocks --surface`, `create`, `update-draft`, `validate`, `publish --draft-revision` and `archive`. Authoring needs a token with the `manage_automations` scope; `publish` turns the automation on and `archive` is permanent, so it asks for confirmation (or `--force`).
@@ -484,6 +488,9 @@ copera designs systems push <dir> --name NAME
 copera designs systems push <dir>
 copera designs systems push <dir> --system ID --expected-revision N [--name NAME]
 copera designs systems save-from <design> --name NAME [--version VERSION_ID]
+copera designs systems save-from <design> --name NAME --version VERSION_ID --system ID --expected-revision N
+copera designs systems fork <system> --registry PATH [--title TITLE] [--expected-revision N]
+copera designs systems rollout <system> --registry PATH [--design ID ... | --all] [--apply --expected-revision N]
 copera designs systems defaults
 copera designs systems set-default <id-or-none> [--scope personal|workspace] [--lock | --unlock]
 copera designs systems export <id> -o FILE [--format package|shadcn|tokens|guidance] [--expected-revision N]
@@ -568,6 +575,72 @@ unless `--force`. `--version` pins a version; `--max-inline-bytes` (default and
 maximum 1048576) sets how much source the server inlines. With `--json` the
 command prints a summary: `dir`, `filesWritten`, `fetched`, `skipped`
 (`{path, reason}`), `truncated` and `warnings`.
+
+#### Linked Design projects
+
+Use a workspace personal access token with Designs permission (`access_designs`).
+Drive-only access cannot save systems or make linked forks.
+
+Use a source-backed system when the starting point includes screens, fixtures,
+interactions and shared components. Save a checked draft once. Keep the returned
+system ID and the absolute path of one **trusted local registry per system**
+outside the Design folder and temporary worktrees. Store it where subsequent
+sessions using this workspace can read it. It holds IDs, source revisions and an
+in-flight fork request, never source code or a token. Only linked forks recorded
+in that file are eligible for rollout. The server still checks access.
+
+```bash
+copera designs systems save-from "$BASE" --name "$NAME" --version "$VERSION_ID" --json
+copera designs systems get "$SYSTEM" --json
+copera designs systems fork "$SYSTEM" --registry "$REGISTRY" --expected-revision "$REV" --title "Feature exploration" --json
+copera designs pull "$FORK_ID" ./exploration --json
+```
+
+Fork creates a new private Design at the saved source version even when the base
+has a newer draft. A completed fork command always creates a new Design on the
+next invocation. If interrupted, inspect the registry. Repeat the same request
+for an unfinished fork to reuse its idempotency key. If the system moved, first
+reconcile the recorded request. Remove a leftover `.lock` only after confirming
+there is no active writer. Keep a backup of the registry and remove a consumer
+entry to opt it out when no command is running.
+
+After a product PR merges, skip the update if no user-visible change shipped.
+Read the current system and pull its source into a clean folder. Verify the source
+head and account for any other draft edits. Reproduce the merged behavior, check
+the affected screens and review the diff. Use the exact verified version ID and
+the previously read revision for promotion. On conflict, inspect the new head
+or system revision before retrying.
+
+```bash
+copera designs systems get "$SYSTEM" --json
+copera designs pull "$BASE" ./baseline --json
+# Update the screens and interactions in ./baseline
+copera designs diff ./baseline --json
+copera designs check ./baseline --json
+copera designs push ./baseline -m "Match merged PR $PR" --wait --json
+copera designs systems save-from "$BASE" --name "$NAME" --version "$VERIFIED_VERSION" --system "$SYSTEM" --expected-revision "$REV" --json
+copera designs systems rollout "$SYSTEM" --registry "$REGISTRY" --json
+# Only after reviewing the preview and approving this revision and selection
+copera designs systems rollout "$SYSTEM" --registry "$REGISTRY" --apply --expected-revision "$APPROVED_REV" --design "$FORK_ID" --json
+```
+
+Preview makes no writes. It lists installed revisions, observed draft IDs, local
+edits and paths grouped by brand, component or screen. Repeat `--design` or
+replace it with `--all`. Apply recomputes the preview, checks the pinned system
+and sends only changed text files with the observed draft ID and head revision.
+Disjoint line edits merge. A conflicting file skips the whole consumer.
+Structural changes to the manifest, assets, runtime or capabilities, deleted
+source files, package-only revisions and unsupported inventories need manual
+review. Limits are 256 files, 1 MiB per file, 5 MiB total text, and 4,096
+newlines per file for a three-way merge.
+
+Each successful draft is recorded separately. Review `consumers[]` even on
+exit 5. Fix conflicts, preview and retry. Already merged changes are recognized
+without another push. Verify the resulting build separately. No public link,
+publication or workspace default changes. For rollback, map the reported
+pre-update `draftVersionId` to a version number with `designs versions`, then
+use `designs restore <id> --version N` to create a new head. Reconcile the local
+registry before further rollout after a manual rollback.
 
 #### Publish a folder you already have
 
