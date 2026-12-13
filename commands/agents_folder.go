@@ -58,6 +58,7 @@ type agentFolderMember struct {
 type agentFolderLink struct {
 	Key      string   `json:"key,omitempty"`
 	Kind     string   `json:"kind"`
+	Audience string   `json:"audience,omitempty"`
 	ID       string   `json:"id,omitempty"`
 	URL      string   `json:"url,omitempty"`
 	Subpages bool     `json:"subpages,omitempty"`
@@ -96,7 +97,7 @@ type agentFolder struct {
 }
 
 type agentFolderSource struct {
-	file string
+	file, audience string
 	api.AgentKnowledgeItem
 }
 
@@ -146,7 +147,7 @@ func readAgentFolder(root *os.Root) (*agentFolder, error) {
 		default:
 			return nil, fmt.Errorf("agent.json: invalid knowledge link kind %q", link.Kind)
 		}
-		f.knowledge = append(f.knowledge, agentFolderSource{"agent.json", item})
+		f.knowledge = append(f.knowledge, agentFolderSource{"agent.json", link.Audience, item})
 	}
 	if data, err := read("instructions.md"); err == nil {
 		f.instructions = string(data)
@@ -199,14 +200,16 @@ func readAgentFolder(root *os.Root) (*agentFolder, error) {
 				f.memories[name] = m
 			case "knowledge/texts":
 				item := api.AgentKnowledgeItem{Kind: "text", Title: stem, Key: stem, Text: string(data)}
+				var audience string
 				if bytes.HasPrefix(data, []byte("---\n")) || bytes.HasPrefix(data, []byte("---\r\n")) {
-					text, err := agentfile.ParseMemory(data)
+					text, override, err := agentfile.ParseKnowledgeText(data, stem)
 					if err != nil {
 						return nil, fmt.Errorf("%s: %w", name, err)
 					}
+					audience = override
 					item.Title, item.Key, item.Text = text.Title, cmp.Or(text.Key, stem), text.Body
 				}
-				f.knowledge = append(f.knowledge, agentFolderSource{name, item})
+				f.knowledge = append(f.knowledge, agentFolderSource{name, audience, item})
 			case "routines":
 				var routine api.AgentRoutineInput
 				if err := json.Unmarshal(data, &routine); err != nil {
@@ -217,6 +220,13 @@ func readAgentFolder(root *os.Root) (*agentFolder, error) {
 				}
 				f.routines[name] = routine
 			}
+		}
+	}
+	for i := range f.knowledge {
+		source := &f.knowledge[i]
+		source.audience = cmp.Or(source.audience, m.Knowledge.Audience)
+		if source.audience != "team" && source.audience != "customers" {
+			return nil, fmt.Errorf("%s: audience must be team or customers", source.file)
 		}
 	}
 	return f, nil
@@ -233,6 +243,7 @@ func (f *agentFolder) readFacts(data []byte) error {
 	for block := range strings.SplitSeq(text[3:], "\n## ") {
 		title, body, _ := strings.Cut(block, "\n")
 		item := api.AgentKnowledgeItem{Kind: "fact", Title: strings.TrimSpace(title)}
+		var audience string
 		body = strings.TrimSpace(body)
 		if meta, ok := strings.CutPrefix(body, "---\n"); ok {
 			header, rest, closed := strings.Cut(meta, "\n---\n")
@@ -246,6 +257,8 @@ func (f *agentFolder) readFacts(data []byte) error {
 				switch field {
 				case "key":
 					item.Key = value
+				case "audience":
+					audience = value
 				case "pinned":
 					if value != "true" && value != "false" {
 						return fmt.Errorf("invalid pinned value %q", value)
@@ -263,7 +276,7 @@ func (f *agentFolder) readFacts(data []byte) error {
 		if item.Key == "" {
 			item.Key = agentFileStem(item.Title)
 		}
-		f.knowledge = append(f.knowledge, agentFolderSource{"knowledge/facts.md", item})
+		f.knowledge = append(f.knowledge, agentFolderSource{"knowledge/facts.md", audience, item})
 	}
 	return nil
 }

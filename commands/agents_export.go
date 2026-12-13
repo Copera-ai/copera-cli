@@ -165,13 +165,20 @@ func (state agentState) exportFiles(members []agentFolderMember, learned bool) (
 		}
 		files[filename("memory", item.Key, item.Title, item.ID, ".md")] = data
 	}
-	var facts strings.Builder
-	for i, item := range state.knowledge.Sources {
-		if item.Audience != state.knowledge.Sources[0].Audience {
-			return nil, fmt.Errorf("cannot export mixed knowledge audiences: agent.json supports one knowledge.audience")
+	customers := 0
+	for _, item := range state.knowledge.Sources {
+		if item.Audience == "customers" {
+			customers++
 		}
-		if i == 0 && item.Audience != "team" {
-			m.Knowledge.Audience = item.Audience
+	}
+	if customers > len(state.knowledge.Sources)/2 {
+		m.Knowledge.Audience = "customers"
+	}
+	var facts strings.Builder
+	for _, item := range state.knowledge.Sources {
+		audience := item.Audience
+		if audience == cmp.Or(m.Knowledge.Audience, "team") {
+			audience = ""
 		}
 		switch item.Kind {
 		case "fact":
@@ -179,16 +186,19 @@ func (state agentState) exportFiles(members []agentFolderMember, learned bool) (
 			if item.Key != "" {
 				fmt.Fprintf(&facts, "key: %s\n", item.Key)
 			}
+			if audience != "" {
+				fmt.Fprintf(&facts, "audience: %s\n", audience)
+			}
 			body := strings.ReplaceAll("\n"+item.Text, "\n## ", "\n\\## ")
 			fmt.Fprintf(&facts, "pinned: %t\n---\n%s\n\n", item.Pinned != nil && *item.Pinned, body)
 		case "text":
-			data, err := agentfile.WriteMemory(agentfile.Memory{Title: item.Title, Key: item.Key, Body: item.Text})
+			data, err := agentfile.WriteKnowledgeText(agentfile.Memory{Title: item.Title, Key: item.Key, Body: item.Text}, audience)
 			if err != nil {
 				return nil, err
 			}
 			files[filename("knowledge/texts", item.Key, item.Title, item.ID, ".md")] = data
 		case "doc", "drive_file", "board", "url":
-			m.Knowledge.Links = append(m.Knowledge.Links, agentFolderLink{Key: item.Key, Kind: item.Kind, ID: cmp.Or(item.DocumentID, item.DriveContentID, item.BoardID), URL: item.URL, TableIDs: item.TableIDs, ViewID: item.ViewID})
+			m.Knowledge.Links = append(m.Knowledge.Links, agentFolderLink{Key: item.Key, Kind: item.Kind, Audience: audience, ID: cmp.Or(item.DocumentID, item.DriveContentID, item.BoardID), URL: item.URL, TableIDs: item.TableIDs, ViewID: item.ViewID})
 		}
 	}
 	if facts.Len() > 0 {

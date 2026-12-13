@@ -146,12 +146,21 @@ func TestAgentsApply(t *testing.T) {
 }
 
 func TestAgentsExport(t *testing.T) {
+	const knowledge = `{"sources":[
+		{"id":"k","kind":"fact","audience":"team","key":"hours","title":"Hours","text":"Open weekdays\n## Exceptions\nClosed on holidays","pinned":true},
+		{"id":"t","kind":"text","audience":"team","key":"faq","title":"FAQ","text":"Answers"},
+		{"id":"d","kind":"doc","audience":"team","documentId":"ref","key":"doc","text":"Private"},
+		{"id":"a","kind":"text","audience":"customers","title":"About","text":"About us"},
+		{"id":"b","kind":"fact","audience":"customers","key":"city","title":"City","text":"Paris","pinned":false},
+		{"id":"c","kind":"doc","audience":"customers","key":"guide","documentId":"guide"},
+		{"id":"e","kind":"url","audience":"customers","key":"site","url":"https://example.com"}
+	]}`
 	reads := map[string]string{
 		"/instructions":                 `{"instructions":"Hello","version":2}`,
 		"/brain/items?part=SKILLS":      `{"items":[{"writtenBy":"person","id":"s","key":"report","name":"Report","when":"Monday","steps":["Read"]},{"writtenBy":"agent","id":"a","name":"Learned","when":"Today","steps":["Read"]}]}`,
 		"/brain/items?part=LONG":        `{"items":[{"writtenBy":"person","id":"m","title":"Hours","body":"Weekdays"},{"writtenBy":"agent","id":"b","title":"Learned","body":"Private"}]}`,
 		"/brain/items?part=PERSONALITY": `{"items":[{"title":"Direct","text":"Be brief"}]}`,
-		"/knowledge?include=text":       `{"sources":[{"id":"k","kind":"fact","audience":"customers","key":"hours","title":"Hours","text":"Open weekdays\n## Exceptions\nClosed on holidays","pinned":true},{"id":"t","kind":"text","audience":"customers","title":"FAQ","text":"Answers"},{"id":"d","kind":"doc","audience":"customers","documentId":"ref","key":"doc","text":"Private"}]}`,
+		"/knowledge?include=text":       knowledge,
 		"/members":                      `{"members":[{"userId":"` + folderOwner + `","role":"ADMIN"},{"userId":"` + agentUser + `","role":"MEMBER"}]}`,
 		"/model":                        `{"level":"auto","effort":"high"}`,
 		"/budget":                       `{"weeklyBasisPoints":1050,"onLimit":"ASK_ADMIN"}`,
@@ -166,7 +175,12 @@ func TestAgentsExport(t *testing.T) {
 	require.Zero(t, res.ExitCode, res.Stderr)
 	manifest := readFile(t, filepath.Join(dir, "agent.json"))
 	assert.Contains(t, manifest, `"audience": "customers"`)
-	assert.Contains(t, readFile(t, filepath.Join(dir, "knowledge", "facts.md")), "Open weekdays")
+	assert.Contains(t, manifest, `"audience": "team"`)
+	facts := readFile(t, filepath.Join(dir, "knowledge", "facts.md"))
+	assert.Contains(t, facts, "Open weekdays")
+	assert.Contains(t, facts, "audience: team")
+	assert.NotContains(t, facts, "audience: customers")
+	assert.Contains(t, readFile(t, filepath.Join(dir, "knowledge/texts/faq.md")), "audience: team")
 	assert.Contains(t, manifest, "member@test.com")
 	assert.NotContains(t, manifest, folderOwner)
 	assert.NotContains(t, manifest, "Private")
@@ -181,15 +195,6 @@ func TestAgentsExport(t *testing.T) {
 	require.Zero(t, res.ExitCode, res.Stderr)
 	assert.Contains(t, res.Stdout, `"changes": []`)
 	assert.Equal(t, 5, testutil.RunCommand(t, args, "").ExitCode)
-}
-
-func TestAgentsExportMixedKnowledge(t *testing.T) {
-	agentFolderServer(t, map[string]string{
-		"/knowledge?include=text": `{"sources":[{"kind":"doc","audience":"team"},{"kind":"doc","audience":"customers"}]}`,
-	}, nil)
-	res := testutil.RunCommand(t, []string{"agents", "export", agentID, "-o", t.TempDir(), "--json"}, "")
-	require.NotZero(t, res.ExitCode)
-	assert.Contains(t, res.Stderr, "audience")
 }
 
 func TestAgentsApplyForgottenSkill(t *testing.T) {

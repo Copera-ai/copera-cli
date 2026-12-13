@@ -166,31 +166,29 @@ func (p *agentPlan) planItems(ctx context.Context, cli *CLI, c *api.Client, f *a
 	for _, item := range f.knowledge {
 		sources.reserve(item.Key)
 	}
-	audience := f.manifest.Knowledge.Audience
 	for _, local := range f.knowledge {
 		item := local.AgentKnowledgeItem
 		i, ok := sources.find(item.Key, agentSourceTitle(item))
 		if !ok {
-			input := api.AgentKnowledgeInput{Audience: audience, Items: []api.AgentKnowledgeItem{item}}
+			input := api.AgentKnowledgeInput{Audience: local.audience, Items: []api.AgentKnowledgeItem{item}}
 			p.add("knowledge", "add", local.file, func() error { _, err := c.AddAgentKnowledge(ctx, id, input); return err })
 			continue
 		}
 		old := state.knowledge.Sources[i]
-		if old.Key == "" {
-			continue
-		}
 		var patch api.AgentKnowledgePatch
-		if old.Audience != audience {
-			patch.Audience = audience
+		if old.Audience != local.audience {
+			patch.Audience = local.audience
 		}
-		if item.Title != old.Title {
-			patch.Title = item.Title
-		}
-		if item.Text != old.Text {
-			patch.Text = item.Text
-		}
-		if item.Pinned != nil && (old.Pinned == nil || *old.Pinned != *item.Pinned) {
-			patch.Pinned = item.Pinned
+		if old.Key != "" {
+			if item.Title != old.Title {
+				patch.Title = item.Title
+			}
+			if item.Text != old.Text {
+				patch.Text = item.Text
+			}
+			if item.Pinned != nil && (old.Pinned == nil || *old.Pinned != *item.Pinned) {
+				patch.Pinned = item.Pinned
+			}
 		}
 		if patch != (api.AgentKnowledgePatch{}) {
 			p.add("knowledge", "update", local.file, func() error { _, err := c.UpdateAgentKnowledge(ctx, id, old.ID, patch); return err })

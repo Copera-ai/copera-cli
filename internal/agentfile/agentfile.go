@@ -48,6 +48,23 @@ func ParseMemory(data []byte) (Memory, error) {
 	return m, nil
 }
 
+func ParseKnowledgeText(data []byte, stem string) (Memory, string, error) {
+	var m Memory
+	var audience string
+	body, err := parseHeader(data, map[string]*string{"title": &m.Title, "key": &m.Key, "audience": &audience})
+	if err != nil {
+		return Memory{}, "", err
+	}
+	if m.Title == "" && audience != "" {
+		m.Title = stem
+	}
+	if m.Title == "" || body == "" {
+		return Memory{}, "", fmt.Errorf("a knowledge text needs a title and body")
+	}
+	m.Body = body
+	return m, audience, nil
+}
+
 var stepPrefix = regexp.MustCompile(`^[0-9]+\.[ \t]+`)
 
 func ParseSkill(data []byte) (Skill, error) {
@@ -93,13 +110,20 @@ func ParseSkill(data []byte) (Skill, error) {
 }
 
 func WriteMemory(m Memory) ([]byte, error) {
-	if strings.TrimSpace(m.Title) == "" || strings.TrimSpace(m.Body) == "" || strings.ContainsAny(m.Title+m.Key, "\r\n") {
+	return WriteKnowledgeText(m, "")
+}
+
+func WriteKnowledgeText(m Memory, audience string) ([]byte, error) {
+	if strings.TrimSpace(m.Title) == "" || strings.TrimSpace(m.Body) == "" || strings.ContainsAny(m.Title+m.Key+audience, "\r\n") {
 		return nil, fmt.Errorf("a memory needs a title and body with single-line front matter fields")
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "---\ntitle: %s\n", m.Title)
 	if m.Key != "" {
 		fmt.Fprintf(&out, "key: %s\n", m.Key)
+	}
+	if audience != "" {
+		fmt.Fprintf(&out, "audience: %s\n", audience)
 	}
 	fmt.Fprintf(&out, "---\n\n%s\n", m.Body)
 	return []byte(out.String()), nil
