@@ -1,10 +1,13 @@
 package commands_test
 
 import (
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/copera/copera-cli/internal/testutil"
 	"github.com/stretchr/testify/require"
 )
 
@@ -12,6 +15,7 @@ func TestAgentsBrain(t *testing.T) {
 	const item = "65abc123def456789012abcd"
 	const target = agentID + " " + item
 	const changed = `{"id":"` + item + `"}`
+	const restored = `{"id":"` + item + `","key":"report"}`
 	const skill = "---\nname: Report\nwhen: Mondays\nkey: report\n---\n\n1. Check sales\n\n## Notes\n\nInternal\n"
 	const memory = "---\ntitle: Hours\nkey: hours\n---\n\nOpen weekdays\n"
 	const settings = `{"dreamHour":0,"askBeforeNewSkills":false}`
@@ -29,14 +33,14 @@ func TestAgentsBrain(t *testing.T) {
 		{"memory add " + agentID + " -f " + memoryPath, "POST", "/memories", `{"title":"Hours","key":"hours","body":"Open weekdays"}`, changed, ""},
 		{"memory update " + target + " -f " + memoryPath, "PATCH", "/memories/" + item, `{"title":"Hours","body":"Open weekdays"}`, changed, ""},
 		{"memory remove " + target + " --force", "DELETE", "/memories/" + item, "", changed, ""},
-		{"memory restore " + target, "POST", "/memories/" + item + "/restore", "", changed, ""},
+		{"memory restore " + target, "POST", "/memories/" + item + "/restore", "", restored, ""},
 		{"skills list " + agentID, "GET", "/brain/items?part=SKILLS", "", `{"items":[` + skillItem + `]}`, ""},
 		{"skills get " + target, "GET", "/brain/items?part=SKILLS", "", skillItem, ""},
 		{"skills add " + agentID + " -f " + skillPath + " --key summary", "POST", "/skills", `{"name":"Report","when":"Mondays","steps":["Check sales"],"notes":"Internal","key":"summary"}`, changed, ""},
 		{"skills update " + target + " -f " + skillPath, "PATCH", "/skills/" + item, `{"name":"Report","when":"Mondays","steps":["Check sales"],"notes":"Internal"}`, changed, ""},
 		{"skills remove " + target + " --force", "DELETE", "/skills/" + item, "", changed, ""},
-		{"skills restore " + target, "POST", "/skills/" + item + "/restore", "", changed, ""},
-		{"skills restore " + target + " --version 2", "POST", "/skills/" + item + "/versions/2/restore", "", changed, ""},
+		{"skills restore " + target, "POST", "/skills/" + item + "/restore", "", restored, ""},
+		{"skills restore " + target + " --version 2", "POST", "/skills/" + item + "/versions/2/restore", "", restored, ""},
 		{"skills versions " + target, "GET", "/skills/" + item + "/versions", "", `{"key":"report","versions":[]}`, ""},
 		{"traits list " + agentID, "GET", "/brain/items?part=PERSONALITY", "", `{"items":[]}`, ""},
 		{"traits add " + agentID + " --title Tone --text Brief", "POST", "/traits", `{"title":"Tone","text":"Brief"}`, changed, ""},
@@ -49,4 +53,14 @@ func TestAgentsBrain(t *testing.T) {
 		{"knowledge remove " + target + " --force", "DELETE", "/knowledge/" + item, "", changed, ""},
 		{"knowledge refresh " + target, "POST", "/knowledge/" + item + "/refresh", "", changed, ""},
 	})
+}
+
+func TestAgentsRestoreWithoutKey(t *testing.T) {
+	srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"id":"`+agentUser+`","key":null}`)
+	}))
+	setupHome(t, srv.URL)
+	res := testutil.RunCommand(t, []string{"agents", "memory", "restore", agentID, agentUser, "--output", "plain"}, "")
+	require.Zero(t, res.ExitCode)
+	require.Contains(t, res.Stdout, "key was dropped")
 }

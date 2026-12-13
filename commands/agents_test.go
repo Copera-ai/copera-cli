@@ -58,12 +58,12 @@ func runAgentCases(t *testing.T, cases []agentCase) {
 
 func TestAgentsProfile(t *testing.T) {
 	const request = "12345678-1234-4234-8234-123456789012"
-	const agent = `{"id":"` + agentID + `","channelId":"` + agentUser + `","name":"Ana","avatar":null,"description":null,"roleLine":null,"status":"active","audience":"PERSONAL","ownerUserId":null,"createdByUserId":null,"weeklyBudgetBasisPoints":null,"memberCount":1}`
+	const agent = `{"id":"` + agentID + `","channelId":"` + agentUser + `","name":"Ana","avatar":null,"description":null,"roleLine":null,"status":"pending","audience":"PERSONAL","ownerUserId":null,"createdByUserId":null,"weeklyBudgetBasisPoints":null,"memberCount":1}`
 	runAgentCases(t, []agentCase{
 		{"whoami", "GET", "setup/whoami", "", `{"userId":"` + agentUser + `","workspaceId":"` + agentID + `","canCreateAgents":false}`, ""},
 		{"list --search Ana", "GET", "?search=Ana", "", `{"nodes":[` + agent + `],"hasNextPage":false,"endCursor":null}`, ""},
 		{"get " + agentID, "GET", "", "", agent, ""},
-		{"create --name Ana --bot visor:mint --request-id " + request + " --audience public --member " + agentUser + " --budget 10% --description Sales --role Lead", "POST", "", `{"requestId":"` + request + `","name":"Ana","avatar":{"family":"visor","color":"mint"},"memberIds":["` + agentUser + `"],"audience":"PUBLIC","weeklyBudgetBasisPoints":1000,"description":"Sales","roleLine":"Lead"}`, `{"installId":"` + agentID + `","channelId":"` + agentUser + `","status":"active","replayed":false}`, ""},
+		{"create --name Ana --bot visor:mint --request-id " + request + " --audience public --member " + agentUser + " --budget 10% --description Sales --role Lead", "POST", "", `{"requestId":"` + request + `","name":"Ana","avatar":{"family":"visor","color":"mint"},"memberIds":["` + agentUser + `"],"audience":"PUBLIC","weeklyBudgetBasisPoints":1000,"description":"Sales","roleLine":"Lead"}`, `{"installId":"` + agentID + `","channelId":"` + agentUser + `","status":"pending","replayed":false}`, ""},
 		{"update " + agentID + " --name Ann --description=", "PATCH", "", `{"name":"Ann","description":""}`, `{"installId":"` + agentID + `","name":"Ann"}`, ""},
 		{"pause " + agentID, "POST", "/pause", "", `{"status":"paused"}`, ""},
 		{"resume " + agentID, "POST", "/resume", "", `{"status":"active"}`, ""},
@@ -112,10 +112,13 @@ func TestAgentsErrors(t *testing.T) {
 		want   string
 	}{
 		{"knowledge add " + agentID + " --fact Open --audience public", 0, "", 2, "team"},
+		{"knowledge add " + agentID + " --doc " + agentUser, 403, `{"code":"FORBIDDEN","cause":"missing_access_docs"}`, 4, "Add the access_docs permission to your token."},
+		{"list", 400, `{"code":"INVALID","cause":"invalid_agent_cursor","message":"Invalid cursor"}`, 2, "Invalid cursor"},
+		{"routines run " + agentID + " " + agentUser, 409, `{"reason":"paused","runningRunId":"run","resumeAt":"2026-12-14T08:00:00Z"}`, 5, "paused"},
 		{"get", 0, "", 2, "<agent>"},
 		{"delete " + agentID, 0, "", 2, "--force"},
 		{"whoami", 403, `{"message":"Denied","code":"FORBIDDEN","cause":"agent_setup_credential_required"}`, 4, `The token needs the "Manage agents" permission (Settings → Personal tokens) and should not be kept on a computer where agents work.`},
-		{"delete " + agentID + " --force", 409, `{"code":"agent_has_vault_secrets","message":"Conflict"}`, 5, "--discard-secrets"},
+		{"delete " + agentID + " --force", 409, `{"code":"INVALID_STATE","cause":"agent_has_vault_secrets","message":"Conflict"}`, 5, "--discard-secrets"},
 	} {
 		t.Run(tc.args, func(t *testing.T) {
 			srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -129,9 +132,23 @@ func TestAgentsErrors(t *testing.T) {
 			setupHome(t, srv.URL)
 			res := testutil.RunCommand(t, strings.Fields("agents "+tc.args), "")
 			assert.Equal(t, tc.code, res.ExitCode)
-			var e struct{ Message string }
+			var e struct {
+				Message, Cause string
+				Details        map[string]string
+			}
 			require.NoError(t, json.Unmarshal([]byte(res.Stderr), &e))
 			assert.Contains(t, e.Message, tc.want)
+			if tc.status != 0 {
+				var body struct{ Cause string }
+				require.NoError(t, json.Unmarshal([]byte(tc.body), &body))
+				assert.Equal(t, body.Cause, e.Cause)
+			}
+			if strings.HasPrefix(tc.args, "routines run") {
+				assert.Contains(t, e.Message, "2026-12-14T08:00:00Z")
+				assert.Equal(t, "run", e.Details["runningRunId"])
+				plain := testutil.RunCommand(t, strings.Fields("agents "+tc.args+" --output plain"), "")
+				assert.Equal(t, e.Message, strings.TrimSpace(plain.Stderr))
+			}
 		})
 	}
 }

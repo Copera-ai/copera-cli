@@ -110,7 +110,7 @@ func mediaResumeError(cli *CLI, id string, err error) error {
 	suggestion := "Resume with copera media status " + id
 	var apiErr *api.APIError
 	if errors.As(err, &apiErr) {
-		cli.Printer.PrintError(apiErr.Code, apiErr.Message, suggestion, apiErr.StatusCode == 429 || apiErr.StatusCode == 503)
+		cli.Printer.PrintErrorWithDetails(apiErr.Code, apiErr.Message, suggestion, apiErr.StatusCode == 429 || apiErr.StatusCode == 503, apiErr.Cause, nil)
 		return exitcodes.New(apiErr.ExitCode(), err)
 	}
 	cli.Printer.PrintError("media_poll_interrupted", "The media operation was accepted.", suggestion, true)
@@ -634,7 +634,7 @@ func printPublicAPIError(cli *CLI, err error) error {
 	case http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType, http.StatusUnprocessableEntity:
 		exit = exitcodes.Usage
 	}
-	cli.Printer.PrintError(code, apiErr.Message, "",
-		apiErr.StatusCode == http.StatusTooManyRequests || apiErr.StatusCode == http.StatusServiceUnavailable)
+	cli.Printer.PrintErrorWithDetails(code, apiErr.Message, "",
+		apiErr.StatusCode == http.StatusTooManyRequests || apiErr.StatusCode == http.StatusServiceUnavailable, apiErr.Cause, nil)
 	return exitcodes.New(exit, err)
 }

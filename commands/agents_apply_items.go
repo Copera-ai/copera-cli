@@ -3,7 +3,10 @@ package commands
 import (
 	"cmp"
 	"context"
+	"encoding/json"
+	"errors"
 	"maps"
+	"net/http"
 	"slices"
 
 	"github.com/copera/copera-cli/internal/api"
@@ -49,7 +52,7 @@ func (m agentMatches) find(key, title string) (int, bool) {
 	return i, ok
 }
 
-func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder, state agentState, prune bool) {
+func (p *agentPlan) planItems(ctx context.Context, cli *CLI, c *api.Client, f *agentFolder, state agentState, prune bool) {
 	id := p.InstallID
 	for _, trait := range f.manifest.Traits {
 		i := slices.IndexFunc(state.traits, func(item api.AgentBrainItem) bool { return item.Title == trait.Title })
@@ -78,7 +81,30 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 		i, ok := skills.find(s.Key, s.Name)
 		if !ok {
 			create := api.AgentSkillInput{Name: s.Name, When: s.When, Steps: s.Steps, Notes: input.Notes, Key: s.Key}
-			p.add("skills", "add", file, func() error { _, err := c.AddAgentSkill(ctx, id, create); return err })
+			p.add("skills", "add", file, func() error {
+				_, err := c.AddAgentSkill(ctx, id, create)
+				var conflict *api.APIError
+				if !errors.As(err, &conflict) || conflict.StatusCode != http.StatusConflict || conflict.Cause != "brain_skill_name_forgotten" {
+					return err
+				}
+				var existingID string
+				if json.Unmarshal(conflict.Details["existingId"], &existingID) != nil {
+					return err
+				}
+				if _, invalid := parsePublicObjectID(existingID, "skill"); invalid != nil {
+					return err
+				}
+				restored, err := c.RestoreAgentSkill(ctx, id, existingID)
+				if err != nil {
+					return err
+				}
+				if restored.Key == nil {
+					cli.Printer.Info("%s: %s", file, agentRestoreNoKey)
+				}
+				input.Notes = &s.Notes
+				_, err = c.UpdateAgentSkill(ctx, id, existingID, input)
+				return err
+			})
 			continue
 		}
 		old := state.skills[i]

@@ -74,7 +74,7 @@ func designDataClient(cli *CLI, args []string) (*api.Client, string, error) {
 func designDataError(cli *CLI, err error) error {
 	var apiErr *api.APIError
 	if errors.As(err, &apiErr) && (apiErr.StatusCode == http.StatusBadRequest || apiErr.StatusCode == http.StatusRequestEntityTooLarge) {
-		cli.Printer.PrintError(apiErr.Code, apiErr.Message, "", false)
+		cli.Printer.PrintErrorWithDetails(apiErr.Code, apiErr.Message, "", false, apiErr.Cause, nil)
 		return exitcodes.New(exitcodes.Usage, err)
 	}
 	return designError(cli, err)

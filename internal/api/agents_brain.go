@@ -48,6 +48,11 @@ type AgentBrainID struct {
 	ID string `json:"id"`
 }
 
+type AgentRestored struct {
+	ID  string  `json:"id"`
+	Key *string `json:"key"`
+}
+
 type AgentMemoryInput struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
@@ -204,8 +209,8 @@ func (c *Client) RemoveAgentMemory(ctx context.Context, id, item string) (*Agent
 	return &out, err
 }
 
-func (c *Client) RestoreAgentMemory(ctx context.Context, id, item string) (*AgentBrainID, error) {
-	var out AgentBrainID
+func (c *Client) RestoreAgentMemory(ctx context.Context, id, item string) (*AgentRestored, error) {
+	var out AgentRestored
 	err := c.do(ctx, http.MethodPost, agentPath(id)+"/memories/"+url.PathEscape(item)+"/restore", nil, &out)
 	return &out, err
 }
@@ -246,8 +251,8 @@ func (c *Client) RemoveAgentSkill(ctx context.Context, id, item string) (*AgentB
 	return &out, err
 }
 
-func (c *Client) RestoreAgentSkill(ctx context.Context, id, item string) (*AgentBrainID, error) {
-	var out AgentBrainID
+func (c *Client) RestoreAgentSkill(ctx context.Context, id, item string) (*AgentRestored, error) {
+	var out AgentRestored
 	err := c.do(ctx, http.MethodPost, agentPath(id)+"/skills/"+url.PathEscape(item)+"/restore", nil, &out)
 	return &out, err
 }
@@ -258,8 +263,8 @@ func (c *Client) AgentSkillVersions(ctx context.Context, id, item string) (*Agen
 	return &out, err
 }
 
-func (c *Client) RestoreAgentSkillVersion(ctx context.Context, id, item string, version int) (*AgentBrainID, error) {
-	var out AgentBrainID
+func (c *Client) RestoreAgentSkillVersion(ctx context.Context, id, item string, version int) (*AgentRestored, error) {
+	var out AgentRestored
 	err := c.do(ctx, http.MethodPost, agentPath(id)+"/skills/"+url.PathEscape(item)+"/versions/"+strconv.Itoa(version)+"/restore", nil, &out)
 	return &out, err
 }

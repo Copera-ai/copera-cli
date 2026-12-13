@@ -193,10 +193,12 @@ func (c *Client) doArtifactData(ctx context.Context, method, path string, body [
 	apiErr := &APIError{StatusCode: resp.StatusCode, Message: http.StatusText(resp.StatusCode)}
 	var envelope struct {
 		Code    string `json:"code"`
+		Cause   string `json:"cause"`
 		Message string `json:"message"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&envelope) == nil {
 		apiErr.Code = envelope.Code
+		apiErr.Cause = envelope.Cause
 		if envelope.Message != "" {
 			apiErr.Message = envelope.Message
 		}

@@ -179,20 +179,27 @@ func agentError(cli *CLI, err error) error {
 	if !errors.As(err, &e) {
 		return apiError(cli, err)
 	}
-	var cause string
-	if raw := e.Details["cause"]; raw != nil {
-		_ = json.Unmarshal(raw, &cause)
-	}
+	cause := e.Cause
 	switch {
 	case e.StatusCode == http.StatusForbidden && (cause == "agent_setup_credential_required" || e.Code == "agent_setup_credential_required" || e.Message == "Agent setup requires a personal token with manage_agents"):
-		cli.Printer.PrintError("agent_setup_credential_required", `The token needs the "Manage agents" permission (Settings → Personal tokens) and should not be kept on a computer where agents work.`, "", false)
+		cli.Printer.PrintErrorWithDetails("agent_setup_credential_required", `The token needs the "Manage agents" permission (Settings → Personal tokens) and should not be kept on a computer where agents work.`, "", false, cause, e.Details)
 		return exitcodes.New(exitcodes.AuthFailure, err)
+	case e.StatusCode == http.StatusForbidden && (cause == "missing_access_docs" || cause == "missing_access_drive" || cause == "missing_access_boards"):
+		e.Code = ""
+		e.Message = "Add the " + strings.TrimPrefix(cause, "missing_") + " permission to your token."
 	case e.StatusCode == http.StatusConflict && (e.Code == "agent_has_vault_secrets" || cause == "agent_has_vault_secrets"):
 		e.Message = "Move the secrets in the app or pass --discard-secrets to delete them."
+	case e.StatusCode == http.StatusConflict && e.Reason != "":
+		e.Message += ": " + e.Reason
+		var resumeAt string
+		if json.Unmarshal(e.Details["resumeAt"], &resumeAt) == nil && resumeAt != "" {
+			e.Message += ". May run again at " + resumeAt + "."
+		}
 	case e.StatusCode == http.StatusBadRequest && e.Code == "NOT_FOUND":
 		e.StatusCode = http.StatusNotFound
 	case e.StatusCode == http.StatusBadRequest:
-		return agentUsage(cli, err)
+		cli.Printer.PrintErrorWithDetails("invalid_input", e.Error(), "", false, cause, e.Details)
+		return exitcodes.New(exitcodes.Usage, err)
 	}
 	return apiError(cli, err)
 }
@@ -200,6 +207,13 @@ func agentError(cli *CLI, err error) error {
 func agentResult(cli *CLI, result interface{}, err error) error {
 	if err != nil {
 		return agentError(cli, err)
+	}
+	if restored, ok := result.(*api.AgentRestored); ok && restored.Key == nil {
+		if cli.Printer.IsJSON() {
+			cli.Printer.Info(agentRestoreNoKey)
+		} else {
+			cli.Printer.PrintLine(agentRestoreNoKey)
+		}
 	}
 	if cli.Printer.IsJSON() {
 		return cli.Printer.PrintJSON(result)

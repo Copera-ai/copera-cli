@@ -54,6 +54,7 @@ func TestAgentsApply(t *testing.T) {
 		want               []string
 	}{
 		{"create and replay", "", "", 0, []string{"POST /native-agents/", "PUT /instructions"}},
+		{"cleared description", `,"description":""`, "--agent " + agentID, 0, nil},
 		{"dry run", "", "--dry-run", 0, nil},
 		{"key then name", "", "--agent " + agentID, 0, []string{"PATCH /skills/one", "PATCH /skills/two"}},
 		{"knowledge", `,"knowledge":{"audience":"customers","links":[{"kind":"doc","id":"ref","key":"doc"}]}`, "--agent " + agentID, 0, []string{"POST /knowledge", "PATCH /knowledge/k"}},
@@ -189,4 +190,33 @@ func TestAgentsExportMixedKnowledge(t *testing.T) {
 	res := testutil.RunCommand(t, []string{"agents", "export", agentID, "-o", t.TempDir(), "--json"}, "")
 	require.NotZero(t, res.ExitCode)
 	assert.Contains(t, res.Stderr, "audience")
+}
+
+func TestAgentsApplyForgottenSkill(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "agent.json"), []byte(`{"schemaVersion":1,`+folderProfile+`}`), 0600))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "skills"), 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "skills", "report.md"), []byte("---\nname: Report\nwhen: Today\n---\n1. Read"), 0600))
+	const path = "/skills/" + agentUser
+	var writes []string
+	agentFolderServer(t, nil, func(w http.ResponseWriter, r *http.Request) {
+		route := r.Method + " " + strings.TrimPrefix(r.URL.Path, agentURL)
+		writes = append(writes, route)
+		switch route {
+		case "POST /skills":
+			w.WriteHeader(409)
+			io.WriteString(w, `{"code":"ALREADY_EXISTS","cause":"brain_skill_name_forgotten","details":{"existingId":"`+agentUser+`"}}`)
+		case "POST " + path + "/restore":
+			io.WriteString(w, `{"id":"`+agentUser+`","key":null}`)
+		case "PATCH " + path:
+			body, err := io.ReadAll(r.Body)
+			assert.NoError(t, err)
+			assert.JSONEq(t, `{"name":"Report","when":"Today","steps":["Read"],"notes":""}`, string(body))
+			io.WriteString(w, `{"id":"`+agentUser+`"}`)
+		}
+	})
+	res := testutil.RunCommand(t, []string{"agents", "apply", "-f", dir, "--agent", agentID, "--json"}, "")
+	require.Zero(t, res.ExitCode, res.Stderr)
+	assert.Equal(t, []string{"POST /skills", "POST " + path + "/restore", "PATCH " + path}, writes)
+	assert.Contains(t, res.Stderr, "key was dropped")
 }

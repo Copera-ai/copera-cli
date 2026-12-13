@@ -885,11 +885,13 @@ func (c *Client) RowAttachmentUpload(ctx context.Context, boardID, tableID, rowI
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		var errBody struct {
 			Code    string `json:"code"`
+			Cause   string `json:"cause"`
 			Error   string `json:"error"`
 			Message string `json:"message"`
 		}
 		if json.Unmarshal(respBody, &errBody) == nil {
 			apiErr.Code = errBody.Code
+			apiErr.Cause = errBody.Cause
 			apiErr.Message = errBody.Error
 			if apiErr.Message == "" {
 				apiErr.Message = errBody.Message

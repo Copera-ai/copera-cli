@@ -71,8 +71,8 @@ func newDesignsCmd(cli *CLI) *cobra.Command {
 func artifactAPIError(cli *CLI, err error) error {
 	var apiErr *api.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden {
-		cli.Printer.PrintError("api_error", apiErr.Error(),
-			"Artifacts need a personal access token with Drive access, and Artifacts enabled in this workspace", false)
+		cli.Printer.PrintErrorWithDetails("api_error", apiErr.Error(),
+			"Artifacts need a personal access token with Drive access, and Artifacts enabled in this workspace", false, apiErr.Cause, nil)
 		return exitcodes.New(apiErr.ExitCode(), err)
 	}
 	return apiError(cli, err)

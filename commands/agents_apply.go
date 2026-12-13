@@ -113,7 +113,8 @@ func newAgentApplyCmd(cli *CLI) *cobra.Command {
 			if reflect.DeepEqual(profile.Avatar, state.profile.Avatar) {
 				profile.Avatar = nil
 			}
-			if reflect.DeepEqual(profile.Description, state.profile.Description) {
+			if reflect.DeepEqual(profile.Description, state.profile.Description) ||
+				(state.profile.Description == nil && profile.Description != nil && *profile.Description == "") {
 				profile.Description = nil
 			}
 			if reflect.DeepEqual(profile.RoleLine, state.profile.RoleLine) {
@@ -129,7 +130,7 @@ func newAgentApplyCmd(cli *CLI) *cobra.Command {
 				return err
 			})
 		}
-		plan.planItems(ctx, c, folder, state, prune)
+		plan.planItems(ctx, cli, c, folder, state, prune)
 		if err := plan.planSettings(ctx, c, m.Settings, state, who.UserID); err != nil {
 			return agentUsage(cli, fmt.Errorf("agent.json: %w", err))
 		}

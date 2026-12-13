@@ -90,7 +90,7 @@ func confirmAgentReach(cli *CLI, preview *api.AgentMembersPreview, yes bool) (bo
 			return false, agentError(cli, err)
 		}
 		msg := "Review the new access and pass --yes to confirm."
-		cli.Printer.PrintErrorWithDetails("confirmation_required", msg, "", false, map[string]json.RawMessage{"diff": diff})
+		cli.Printer.PrintErrorWithDetails("confirmation_required", msg, "", false, "", map[string]json.RawMessage{"diff": diff})
 		return false, exitcodes.New(exitcodes.Usage, errors.New(msg))
 	}
 	if cli.Printer.IsJSON() {

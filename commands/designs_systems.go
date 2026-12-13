@@ -69,7 +69,7 @@ func systemAPIError(cli *CLI, err error) error {
 	if errors.As(err, &refused) {
 		switch {
 		case systemFeatureUnavailable(refused):
-			cli.Printer.PrintError("design_system_feature_required", "The server needs Phase 3 Design systems support for this operation.", "", false)
+			cli.Printer.PrintErrorWithDetails("design_system_feature_required", "The server needs Phase 3 Design systems support for this operation.", "", false, refused.Cause, nil)
 			return exitcodes.New(refused.ExitCode(), err)
 		case refused.CurrentRevision > 0 || refused.Reason != "" || len(refused.ChangedPaths) != 0:
 			var details []string
@@ -82,7 +82,7 @@ func systemAPIError(cli *CLI, err error) error {
 			if len(refused.ChangedPaths) != 0 {
 				details = append(details, "Changed paths: "+strings.Join(refused.ChangedPaths, ", "))
 			}
-			cli.Printer.PrintError("api_error", refused.Error(), strings.Join(details, ". "), false)
+			cli.Printer.PrintErrorWithDetails("api_error", refused.Error(), strings.Join(details, ". "), false, refused.Cause, nil)
 			return exitcodes.New(refused.ExitCode(), err)
 		}
 	}

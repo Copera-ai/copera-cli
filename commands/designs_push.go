@@ -262,15 +262,17 @@ func designPushError(cli *CLI, err error, progress string) error {
 		if progress != "" {
 			suggestion += ". " + progress
 		}
-		cli.Printer.PrintError("version_conflict", apiErr.Error(), suggestion, false)
+		cli.Printer.PrintErrorWithDetails("version_conflict", apiErr.Error(), suggestion, false, apiErr.Cause, nil)
 		return exitcodes.New(exitcodes.Conflict, err)
 	}
 	if progress != "" {
 		code := exitcodes.Error
+		var cause string
 		if hasAPIError {
 			code = apiErr.ExitCode()
+			cause = apiErr.Cause
 		}
-		cli.Printer.PrintError("push_incomplete", err.Error(), progress, false)
+		cli.Printer.PrintErrorWithDetails("push_incomplete", err.Error(), progress, false, cause, nil)
 		return exitcodes.New(code, err)
 	}
 	return designError(cli, err)

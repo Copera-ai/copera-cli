@@ -236,11 +236,12 @@ func designCollaborationError(cli *CLI, err error) error {
 	if errors.As(err, &apiErr) {
 		switch {
 		case apiErr.StatusCode == http.StatusBadRequest && apiErr.Code == "NOT_FOUND":
-			cli.Printer.PrintError("api_error", apiErr.Error(), "", false)
+			cli.Printer.PrintErrorWithDetails("api_error", apiErr.Error(), "", false, apiErr.Cause, nil)
 			return exitcodes.New(exitcodes.NotFound, err)
 		case (apiErr.StatusCode == http.StatusBadRequest || apiErr.StatusCode == http.StatusRequestEntityTooLarge) &&
 			(apiErr.Code == "INVALID" || apiErr.Code == "INVALID_PARAMS"):
-			return designCollaborationUsage(cli, err)
+			cli.Printer.PrintErrorWithDetails("invalid_input", err.Error(), "", false, apiErr.Cause, nil)
+			return exitcodes.New(exitcodes.Usage, err)
 		}
 	}
 	return designError(cli, err)

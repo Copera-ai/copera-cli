@@ -42,3 +42,17 @@ func TestAPIErrorTransientOutput(t *testing.T) {
 		})
 	}
 }
+
+func TestAPIErrorCause(t *testing.T) {
+	server := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(409)
+		w.Write([]byte(`{"message":"Already exists","cause":"duplicate","details":{"existingId":"abc"}}`))
+	}))
+	setupHome(t, server.URL)
+	args := []string{"boards", "create", "--name", "Example"}
+	res := testutil.RunCommand(t, append(args, "--json"), "")
+	require.Equal(t, 5, res.ExitCode)
+	assert.JSONEq(t, `{"error":"api_error","message":"Already exists","cause":"duplicate","details":{"existingId":"abc"},"transient":false}`, res.Stderr)
+	res = testutil.RunCommand(t, append(args, "--output", "plain"), "")
+	assert.Contains(t, res.Stderr, "Already exists (duplicate)")
+}

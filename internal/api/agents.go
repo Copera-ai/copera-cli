@@ -6,9 +6,9 @@ import (
 	"net/url"
 )
 
-// Setup denials and stale access previews carry a cause at the top level or in info.
+// Routine run refusals carry recovery fields at the top level.
 func init() {
-	errorDetailKeys = append(errorDetailKeys, "cause")
+	errorDetailKeys = append(errorDetailKeys, "reason", "runningRunId", "resumeAt")
 }
 
 const agentsPath = "/native-agents/"

@@ -12,6 +12,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
+const agentRestoreNoKey = "Restored without a key. Any previously assigned key was dropped."
+
 func addAgentBrainCommands(parent *cobra.Command, cli *CLI) {
 	brain := &cobra.Command{Use: "brain", Short: "Inspect the agent's brain and change its settings"}
 	memory := &cobra.Command{Use: "memory", Short: "Manage long-term memories"}
