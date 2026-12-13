@@ -218,12 +218,17 @@ Use `brain`, `skills`, `memory`, `traits` and `knowledge` for content,
   `memory/`, facts under `##` headings in `knowledge/facts.md`, longer texts
   in `knowledge/texts/` and routine creation bodies in `routines/*.json`.
   Keep item keys stable. The default key is the filename without its extension.
+- `agents knowledge add --audience` and `agent.json`'s `knowledge.audience` default
+  to `team`. Use `customers` for customer-facing knowledge. The folder setting
+  covers facts, texts and links. Export writes it only for `customers`.
 - Apply uses `.copera/agent.json` for the workspace, install ID and digests.
   Without a link or `--agent`, it creates an agent. Review `changes` and
   `todo`. Members and computers are add-only. Only the owner can set access.
   Use `--prune` only with approval to remove absent keyed skills, memories
   and knowledge. Exit 5 preserves earlier changes. Check the file and retry.
 - Export into an empty folder. Only use `--include-learned` when requested.
+  Export and apply request full knowledge text with `include=text`.
+  `agents knowledge list` omits the text.
   Export omits the owner, secrets, sign-ins and history. Have the person seal
   secrets and connect apps in Copera.
 

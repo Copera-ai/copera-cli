@@ -261,14 +261,19 @@ without its extension supplies a missing key. Give each fact a `##` heading
 and put its `key` and `pinned: true` between `---` lines below the heading.
 Each routine file contains a routine creation request.
 
+`agents knowledge add` defaults to `--audience team`. Use `--audience customers`
+for customer-facing knowledge. In `agent.json`, `knowledge.audience` applies to
+facts, texts and links and defaults to `team`. Export writes it for `customers`.
+
 An unlinked folder creates an agent unless you specify `--agent <name-or-id>`.
 The CLI saves the workspace, install ID and file digests in `.copera/agent.json`.
 Apply adds members and computers only after confirmation. Review the reach
 preview before using `--yes`. Use `--prune` to remove absent keyed skills,
 memories and knowledge. On conflict, review the named file and rerun apply.
 
-Export needs an empty directory unless you pass `--force`. It includes
-person-written skills and memories by default. Add `--include-learned` for
+Export needs an empty directory unless you pass `--force`. Export and apply
+request full knowledge text with `include=text`. `agents knowledge list` omits it.
+Export includes person-written skills and memories by default. Add `--include-learned` for
 readable learned items. Members use email addresses. Linked sources stay
 references. Secrets, app sign-ins, history, computer state and the owner stay
 out of the folder. Seal secrets and connect apps in Copera.
