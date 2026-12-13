@@ -142,6 +142,16 @@ type AgentRoutineOptions struct {
 	ChaseOwnerColumnIDs json.RawMessage `json:"chaseOwnerColumnIds,omitempty"`
 }
 
+type AgentRoutineCreateInput struct {
+	Name         string `json:"name"`
+	Goal         string `json:"goal"`
+	ScheduleKind string `json:"scheduleKind"`
+	AgentScheduleFields
+	AgentRoutineOptions
+	DeliverToChannelID json.RawMessage `json:"deliverToChannelId,omitempty"`
+	RunAt              json.RawMessage `json:"runAt,omitempty"`
+}
+
 type AgentRoutineInput struct {
 	Name         string `json:"name,omitempty"`
 	Goal         string `json:"goal,omitempty"`
@@ -262,7 +272,7 @@ func (c *Client) AgentRoutines(ctx context.Context, id string) (*AgentRoutines, 
 	return &out, err
 }
 
-func (c *Client) CreateAgentRoutine(ctx context.Context, id string, input AgentRoutineInput) (*AgentRoutine, error) {
+func (c *Client) CreateAgentRoutine(ctx context.Context, id string, input AgentRoutineCreateInput) (*AgentRoutine, error) {
 	var out AgentRoutine
 	err := c.do(ctx, http.MethodPost, agentPath(id)+"/routines", input, &out)
 	return &out, err

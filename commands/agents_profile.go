@@ -93,7 +93,10 @@ func newAgentProfileCmd(cli *CLI, create bool) *cobra.Command {
 		if !agentRequestID.MatchString(requestID) {
 			return agentUsage(cli, fmt.Errorf("--request-id must be a lowercase UUID v4"))
 		}
-		input := api.AgentCreateInput{AgentProfileInput: profile, RequestID: requestID, Audience: strings.ToUpper(audience)}
+		input := api.AgentCreateInput{
+			Name: profile.Name, Avatar: *profile.Avatar, Description: profile.Description, RoleLine: profile.RoleLine,
+			RequestID: requestID, Audience: strings.ToUpper(audience),
+		}
 		if flags.Changed("budget") {
 			points, err := agentBudgetPoints(weekly)
 			if err != nil {

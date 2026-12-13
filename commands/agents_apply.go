@@ -86,7 +86,10 @@ func newAgentApplyCmd(cli *CLI) *cobra.Command {
 			}
 			plan.add("profile", "create", "agent.json", nil)
 			if !dry {
-				created, err := c.CreateAgent(ctx, api.AgentCreateInput{AgentProfileInput: profile, Audience: strings.ToUpper(m.Audience), RequestID: agentFolderRequestID(link.Workspace, m.Name)})
+				created, err := c.CreateAgent(ctx, api.AgentCreateInput{
+					Name: m.Name, Avatar: *m.Bot, Description: m.Description, RoleLine: m.RoleLine,
+					Audience: strings.ToUpper(m.Audience), RequestID: agentFolderRequestID(link.Workspace, m.Name),
+				})
 				if err != nil {
 					return agentApplyError(cli, "agent.json", err)
 				}
@@ -304,7 +307,11 @@ func (p *agentPlan) planRoutines(ctx context.Context, c *api.Client, f *agentFol
 		input := f.routines[file]
 		index := slices.IndexFunc(state.routines, func(r api.AgentRoutine) bool { return r.Name == input.Name })
 		if index < 0 {
-			p.add("routines", "create", file, func() error { _, err := c.CreateAgentRoutine(ctx, p.InstallID, input); return err })
+			create, err := agentRoutineCreateInput(input)
+			if err != nil {
+				return fmt.Errorf("%s: %w", file, err)
+			}
+			p.add("routines", "create", file, func() error { _, err := c.CreateAgentRoutine(ctx, p.InstallID, create); return err })
 			continue
 		}
 		r := state.routines[index]

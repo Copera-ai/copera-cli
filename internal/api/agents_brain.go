@@ -49,22 +49,39 @@ type AgentBrainID struct {
 }
 
 type AgentMemoryInput struct {
-	Title string `json:"title,omitempty"`
-	Body  string `json:"body,omitempty"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
 	Key   string `json:"key,omitempty"`
 }
 
+type AgentMemoryPatch struct {
+	Title string `json:"title,omitempty"`
+	Body  string `json:"body,omitempty"`
+}
+
 type AgentTraitInput struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+type AgentTraitPatch struct {
 	Title string `json:"title,omitempty"`
 	Text  string `json:"text,omitempty"`
 }
 
 type AgentSkillInput struct {
+	Name  string   `json:"name"`
+	When  string   `json:"when"`
+	Steps []string `json:"steps"`
+	Notes *string  `json:"notes,omitempty"`
+	Key   string   `json:"key,omitempty"`
+}
+
+type AgentSkillPatch struct {
 	Name  string   `json:"name,omitempty"`
 	When  string   `json:"when,omitempty"`
 	Steps []string `json:"steps,omitempty"`
 	Notes *string  `json:"notes,omitempty"`
-	Key   string   `json:"key,omitempty"`
 }
 
 type AgentBrainItem struct {
@@ -73,7 +90,8 @@ type AgentBrainItem struct {
 	Title string `json:"title"`
 	Body  string `json:"body,omitempty"`
 	Text  string `json:"text,omitempty"`
-	AgentSkillInput
+	AgentSkillPatch
+	Key            string `json:"key,omitempty"`
 	State          string `json:"state,omitempty"`
 	Version        int    `json:"version,omitempty"`
 	WrittenBy      string `json:"writtenBy"`
@@ -91,7 +109,7 @@ type AgentSkillVersions struct {
 		ID       string `json:"id"`
 		Version  int    `json:"version"`
 		Snapshot struct {
-			AgentSkillInput
+			AgentSkillPatch
 			State string `json:"state"`
 		} `json:"snapshot"`
 		Change   string `json:"change"`
@@ -174,7 +192,7 @@ func (c *Client) AddAgentMemory(ctx context.Context, id string, input AgentMemor
 	return &out, err
 }
 
-func (c *Client) UpdateAgentMemory(ctx context.Context, id, item string, input AgentMemoryInput) (*AgentBrainID, error) {
+func (c *Client) UpdateAgentMemory(ctx context.Context, id, item string, input AgentMemoryPatch) (*AgentBrainID, error) {
 	var out AgentBrainID
 	err := c.do(ctx, http.MethodPatch, agentPath(id)+"/memories/"+url.PathEscape(item), input, &out)
 	return &out, err
@@ -198,7 +216,7 @@ func (c *Client) AddAgentTrait(ctx context.Context, id string, input AgentTraitI
 	return &out, err
 }
 
-func (c *Client) UpdateAgentTrait(ctx context.Context, id, item string, input AgentTraitInput) (*AgentBrainID, error) {
+func (c *Client) UpdateAgentTrait(ctx context.Context, id, item string, input AgentTraitPatch) (*AgentBrainID, error) {
 	var out AgentBrainID
 	err := c.do(ctx, http.MethodPatch, agentPath(id)+"/traits/"+url.PathEscape(item), input, &out)
 	return &out, err
@@ -216,7 +234,7 @@ func (c *Client) AddAgentSkill(ctx context.Context, id string, input AgentSkillI
 	return &out, err
 }
 
-func (c *Client) UpdateAgentSkill(ctx context.Context, id, item string, input AgentSkillInput) (*AgentBrainID, error) {
+func (c *Client) UpdateAgentSkill(ctx context.Context, id, item string, input AgentSkillPatch) (*AgentBrainID, error) {
 	var out AgentBrainID
 	err := c.do(ctx, http.MethodPatch, agentPath(id)+"/skills/"+url.PathEscape(item), input, &out)
 	return &out, err

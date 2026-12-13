@@ -57,7 +57,7 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 			p.add("traits", "add", "agent.json", func() error { _, err := c.AddAgentTrait(ctx, id, trait); return err })
 		} else if old := state.traits[i]; old.Text != trait.Text {
 			p.add("traits", "update", "agent.json", func() error {
-				_, err := c.UpdateAgentTrait(ctx, id, old.ID, api.AgentTraitInput{Text: trait.Text})
+				_, err := c.UpdateAgentTrait(ctx, id, old.ID, api.AgentTraitPatch{Text: trait.Text})
 				return err
 			})
 		}
@@ -71,20 +71,20 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 	}
 	for _, file := range slices.Sorted(maps.Keys(f.skills)) {
 		s := f.skills[file]
-		input := api.AgentSkillInput{Name: s.Name, When: s.When, Steps: s.Steps, Key: s.Key}
+		input := api.AgentSkillPatch{Name: s.Name, When: s.When, Steps: s.Steps}
 		if s.Notes != "" {
 			input.Notes = &s.Notes
 		}
 		i, ok := skills.find(s.Key, s.Name)
 		if !ok {
-			p.add("skills", "add", file, func() error { _, err := c.AddAgentSkill(ctx, id, input); return err })
+			create := api.AgentSkillInput{Name: s.Name, When: s.When, Steps: s.Steps, Notes: input.Notes, Key: s.Key}
+			p.add("skills", "add", file, func() error { _, err := c.AddAgentSkill(ctx, id, create); return err })
 			continue
 		}
 		old := state.skills[i]
 		if old.Key == "" || old.WrittenBy == "agent" {
 			continue
 		}
-		input.Key = ""
 		if cmp.Or(old.Name, old.Title) == s.Name {
 			input.Name = ""
 		}
@@ -122,14 +122,14 @@ func (p *agentPlan) planItems(ctx context.Context, c *api.Client, f *agentFolder
 		if old.Key == "" || old.WrittenBy == "agent" {
 			continue
 		}
-		var patch api.AgentMemoryInput
+		var patch api.AgentMemoryPatch
 		if m.Title != old.Title {
 			patch.Title = m.Title
 		}
 		if m.Body != old.Body {
 			patch.Body = m.Body
 		}
-		if patch != (api.AgentMemoryInput{}) {
+		if patch != (api.AgentMemoryPatch{}) {
 			p.add("memory", "update", file, func() error { _, err := c.UpdateAgentMemory(ctx, id, old.ID, patch); return err })
 		}
 	}

@@ -87,6 +87,17 @@ func newAgentComputersCmd(cli *CLI) *cobra.Command {
 	return computers
 }
 
+func agentRoutineCreateInput(input api.AgentRoutineInput) (api.AgentRoutineCreateInput, error) {
+	if input.Status != "" || input.ResumeAt != nil {
+		return api.AgentRoutineCreateInput{}, fmt.Errorf("status and resumeAt are only allowed on routine updates")
+	}
+	return api.AgentRoutineCreateInput{
+		Name: input.Name, Goal: input.Goal, ScheduleKind: input.ScheduleKind,
+		AgentScheduleFields: input.AgentScheduleFields, AgentRoutineOptions: input.AgentRoutineOptions,
+		DeliverToChannelID: input.DeliverToChannelID, RunAt: input.RunAt,
+	}, nil
+}
+
 func newAgentRoutinesCmd(cli *CLI) *cobra.Command {
 	routines := &cobra.Command{Use: "routines", Short: "Manage and run agent routines"}
 	routines.AddCommand(agentCommand(cli, "list <agent>", "List routines", 1, func(cmd *cobra.Command, c *api.Client, args []string) error {
@@ -112,7 +123,11 @@ func newAgentRoutinesCmd(cli *CLI) *cobra.Command {
 				if input.Name == "" || input.Goal == "" || input.ScheduleKind == "" {
 					return agentUsage(cli, fmt.Errorf("routine requires name, goal and scheduleKind"))
 				}
-				out, err := c.CreateAgentRoutine(cmd.Context(), args[0], input)
+				create, err := agentRoutineCreateInput(input)
+				if err != nil {
+					return agentUsage(cli, err)
+				}
+				out, err := c.CreateAgentRoutine(cmd.Context(), args[0], create)
 				return agentResult(cli, out, err)
 			}
 			out, err := c.UpdateAgentRoutine(cmd.Context(), args[0], args[1], input)

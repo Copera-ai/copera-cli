@@ -57,10 +57,13 @@ type AgentProfileInput struct {
 }
 
 type AgentCreateInput struct {
-	AgentProfileInput
-	RequestID string   `json:"requestId"`
-	Audience  string   `json:"audience,omitempty"`
-	MemberIDs []string `json:"memberIds,omitempty"`
+	Name        string      `json:"name"`
+	Avatar      AgentAvatar `json:"avatar"`
+	Description *string     `json:"description,omitempty"`
+	RoleLine    *string     `json:"roleLine,omitempty"`
+	RequestID   string      `json:"requestId"`
+	Audience    string      `json:"audience,omitempty"`
+	MemberIDs   []string    `json:"memberIds,omitempty"`
 	// Omit an unspecified budget, send null for an explicitly unlimited one.
 	WeeklyBudgetBasisPoints **int `json:"weeklyBudgetBasisPoints,omitempty"`
 }

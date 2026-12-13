@@ -55,3 +55,15 @@ func TestAgentsOps(t *testing.T) {
 		{"apps deny " + pair, "PUT", "/apps/workspace-connections/" + other, `{"allowed":false}`, `{"connectionId":"` + other + `","allowed":false}`, ""},
 	})
 }
+
+func TestAgentsRoutineCreateRejectsUpdateFields(t *testing.T) {
+	srv := testutil.NewMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+	}))
+	setupHome(t, srv.URL)
+	for _, field := range []string{`"status":"paused"`, `"resumeAt":null`} {
+		input := `{"name":"Digest","goal":"Read tasks","scheduleKind":"manual",` + field + `}`
+		res := testutil.RunCommand(t, []string{"agents", "routines", "create", agentID}, input)
+		assert.Equal(t, 2, res.ExitCode)
+	}
+}

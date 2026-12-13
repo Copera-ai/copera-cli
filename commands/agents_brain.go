@@ -159,7 +159,7 @@ func agentMemoryWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 			if input.Title == "" && input.Body == "" {
 				return agentUsage(cli, fmt.Errorf("pass --title or --body"))
 			}
-			out, err := c.UpdateAgentMemory(cmd.Context(), args[0], args[1], input)
+			out, err := c.UpdateAgentMemory(cmd.Context(), args[0], args[1], api.AgentMemoryPatch{Title: input.Title, Body: input.Body})
 			return agentResult(cli, out, err)
 		}
 		if input.Title == "" || input.Body == "" {
@@ -194,7 +194,8 @@ func agentSkillWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 			input.Notes = &s.Notes
 		}
 		if edit {
-			out, err := c.UpdateAgentSkill(cmd.Context(), args[0], args[1], input)
+			patch := api.AgentSkillPatch{Name: input.Name, When: input.When, Steps: input.Steps, Notes: input.Notes}
+			out, err := c.UpdateAgentSkill(cmd.Context(), args[0], args[1], patch)
 			return agentResult(cli, out, err)
 		}
 		input.Key = cmp.Or(key, s.Key)
@@ -223,7 +224,7 @@ func agentTraitWriteCmd(cli *CLI, use string, argc int) *cobra.Command {
 			if input.Title == "" && input.Text == "" {
 				return agentUsage(cli, fmt.Errorf("pass --title or --text"))
 			}
-			out, err := c.UpdateAgentTrait(cmd.Context(), args[0], args[1], input)
+			out, err := c.UpdateAgentTrait(cmd.Context(), args[0], args[1], api.AgentTraitPatch(input))
 			return agentResult(cli, out, err)
 		}
 		if input.Title == "" || input.Text == "" {
