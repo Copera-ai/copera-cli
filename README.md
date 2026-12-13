@@ -264,6 +264,8 @@ Each routine file contains a routine creation request.
 `agents knowledge add` defaults to `--audience team`. Use `--audience customers`
 for customer-facing knowledge. In `agent.json`, `knowledge.audience` applies to
 facts, texts and links and defaults to `team`. Export writes it for `customers`.
+To override the folder default, set `audience` to `team` or `customers` on a link
+in `agent.json` or in the front matter of a fact or text file.
 
 An unlinked folder creates an agent unless you specify `--agent <name-or-id>`.
 The CLI saves the workspace, install ID and file digests in `.copera/agent.json`.

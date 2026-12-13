@@ -221,6 +221,8 @@ Use `brain`, `skills`, `memory`, `traits` and `knowledge` for content,
 - `agents knowledge add --audience` and `agent.json`'s `knowledge.audience` default
   to `team`. Use `customers` for customer-facing knowledge. The folder setting
   covers facts, texts and links. Export writes it only for `customers`.
+  Override the default by setting `audience` to `team` or `customers` on a
+  `knowledge.links` entry or in the front matter of a fact or text file.
 - Apply uses `.copera/agent.json` for the workspace, install ID and digests.
   Without a link or `--agent`, it creates an agent. Review `changes` and
   `todo`. Members and computers are add-only. Only the owner can set access.

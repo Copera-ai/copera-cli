@@ -15,6 +15,7 @@ Never keep a Manage-agents token on a computer where agents work. Use an expirin
 - `memory/*.md` has front matter with `title` and `key`, followed by the memory.
 - `knowledge/facts.md` uses one `##` heading per fact. Put longer texts in `knowledge/texts/*.md`.
 - `knowledge.audience` in `agent.json` applies to facts, texts and links. It defaults to `team`, as does `agents knowledge add --audience`. Use `customers` for customer-facing knowledge. Export writes the setting only for `customers`.
+- To override the default, set `audience` to `team` or `customers` on a `knowledge.links` entry or in the front matter of a fact or text file.
 - `routines/*.json` holds one routine creation request per file.
 - The CLI maintains the workspace, install ID and file digests in `.copera/agent.json`.
 
