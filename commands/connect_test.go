@@ -116,8 +116,14 @@ func TestConnectInstallsSkills(t *testing.T) {
 				assert.NotContains(t, content, "allowed-tools:")
 			}
 
+			agents := filepath.Join(home, tt.skillDir, "skills", "copera-agents", "SKILL.md")
+			agentContent := readFile(t, agents)
+			assert.Contains(t, agentContent, "name: copera-agents")
+			assert.Contains(t, agentContent, "Never keep a Manage-agents token on a computer where agents work")
+			assert.NotContains(t, agentContent, "allowed-tools:")
 			record := connectRecordPath(home)
-			expected := []string{skill, record}
+			assert.Contains(t, readFile(t, record), digestOf(agentContent))
+			expected := []string{skill, agents, record}
 			if tt.tool == "codex" {
 				rules := filepath.Join(home, ".codex", "rules", "copera.rules")
 				assert.Equal(t, codexRules, readFile(t, rules))
@@ -205,14 +211,17 @@ func TestConnectPreservesUnownedAndEditedSkills(t *testing.T) {
 func TestDisconnectSharedSkill(t *testing.T) {
 	home := setupConnectTest(t)
 	skill := userSkillPath(home, ".agents")
+	agents := filepath.Join(home, ".agents", "skills", "copera-agents", "SKILL.md")
 	rules := filepath.Join(home, ".codex", "rules", "copera.rules")
 	runConnectTest(t, home, exitcodes.OK, "connect", "codex", "--yes")
 	runConnectTest(t, home, exitcodes.OK, "connect", "cursor", "--yes")
 	runConnectTest(t, home, exitcodes.OK, "disconnect", "codex", "--yes")
 	assert.FileExists(t, skill)
+	assert.FileExists(t, agents)
 	assert.NoFileExists(t, rules)
 	runConnectTest(t, home, exitcodes.OK, "disconnect", "cursor", "--yes")
 	assert.NoDirExists(t, filepath.Dir(skill))
+	assert.NoDirExists(t, filepath.Dir(agents))
 	assert.DirExists(t, filepath.Dir(filepath.Dir(skill)))
 	runConnectTest(t, home, exitcodes.OK, "disconnect", "cursor", "--yes")
 }

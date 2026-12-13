@@ -13,7 +13,10 @@ import (
 	"time"
 )
 
-const connectSkillDir = "copera-designs"
+const (
+	connectSkillDir       = "copera-designs"
+	connectAgentsSkillDir = "copera-agents"
+)
 
 type connectedFile struct {
 	Path   string `json:"path"`
@@ -264,7 +267,9 @@ func applyConnectPlan(home string, files []connectFilePlan) error {
 		}
 	}
 	for _, file := range files {
-		if dir := filepath.Dir(file.Path); file.Action == "removed" && filepath.Base(dir) == connectSkillDir {
+		dir := filepath.Dir(file.Path)
+		name := filepath.Base(dir)
+		if file.Action == "removed" && (name == connectSkillDir || name == connectAgentsSkillDir) {
 			if err := removeEmptyConnectSkillDir(home, dir); err != nil {
 				return err
 			}
