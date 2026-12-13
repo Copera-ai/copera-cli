@@ -110,9 +110,11 @@ type ArtifactSystemReplace struct {
 }
 
 type ArtifactSystemSave struct {
-	ArtifactID string `json:"artifactId"`
-	VersionID  string `json:"versionId"`
-	Name       string `json:"name"`
+	SystemID         string `json:"systemId,omitempty"`
+	ExpectedRevision int    `json:"expectedRevision,omitempty"`
+	ArtifactID       string `json:"artifactId"`
+	VersionID        string `json:"versionId"`
+	Name             string `json:"name"`
 }
 
 type ArtifactDesignChangeHead struct {

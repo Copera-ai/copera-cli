@@ -154,6 +154,8 @@ func newDesignSystemsCmd(cli *CLI) *cobra.Command {
 		newDesignSystemPullCmd(cli),
 		newDesignSystemPushCmd(cli),
 		newDesignSystemSaveCmd(cli),
+		newDesignSystemForkCmd(cli),
+		newDesignSystemRolloutCmd(cli),
 		newDesignSystemDefaultsCmd(cli),
 		newDesignSystemSetDefaultCmd(cli),
 		newDesignSystemExportCmd(cli),
@@ -440,9 +442,10 @@ func newDesignSystemPushCmd(cli *CLI) *cobra.Command {
 }
 
 func newDesignSystemSaveCmd(cli *CLI) *cobra.Command {
-	var name, version string
+	var name, version, system string
+	var revision int
 	cmd := &cobra.Command{
-		Use: "save-from <design>", Short: "Save the brand from a Design version", Args: systemArgs(cli, cobra.ExactArgs(1)),
+		Use: "save-from <design>", Short: "Save a Design system from a version or update its source pin", Args: systemArgs(cli, cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := designID(args[0])
 			if err != nil {
@@ -454,6 +457,10 @@ func newDesignSystemSaveCmd(cli *CLI) *cobra.Command {
 			}
 			if cmd.Flags().Changed("version") && !validSystemHex(version, 24) {
 				return systemUsage(cli, fmt.Errorf("expected a 24-character lowercase version ID"))
+			}
+			update := cmd.Flags().Changed("system") || cmd.Flags().Changed("expected-revision")
+			if update && (systemID(system) != nil || revision < 1 || version == "") {
+				return systemUsage(cli, fmt.Errorf("an update requires --system ID, --expected-revision N and --version ID"))
 			}
 			client, _, err := requireAPIClient(cli)
 			if err != nil {
@@ -470,15 +477,20 @@ func newDesignSystemSaveCmd(cli *CLI) *cobra.Command {
 					return designError(cli, fmt.Errorf("the Design does not have a draft version"))
 				}
 			}
-			result, err := client.ArtifactDesignSystemSave(cmd.Context(), api.ArtifactSystemSave{ArtifactID: id, VersionID: versionID, Name: name})
+			result, err := client.ArtifactDesignSystemSave(cmd.Context(), api.ArtifactSystemSave{ArtifactID: id, VersionID: versionID, Name: name, SystemID: system, ExpectedRevision: revision})
 			if err != nil {
 				return systemAPIError(cli, err)
+			}
+			if update && (result.ID != system || result.Revision < revision || result.Revision > revision+1 || !matchesSystemSource(result, id, versionID)) {
+				return systemConflict(cli, "server did not confirm the requested Design system update, check server support and inspect the system before retrying")
 			}
 			return printSystemSummary(cli, result)
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Name for the saved Design system")
 	cmd.Flags().StringVar(&version, "version", "", "Version ID (defaults to the current draft)")
+	cmd.Flags().StringVar(&system, "system", "", "Update this saved Design system in place (requires --version and --expected-revision)")
+	cmd.Flags().IntVar(&revision, "expected-revision", 0, "Current saved system revision for an update")
 	return cmd
 }
 

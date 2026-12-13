@@ -231,6 +231,15 @@ copera designs unpublish <id-or-url> --force --json
 copera designs pages list --json
 copera designs pages rename --page '<page-id>=New title' --json
 
+# Linked Design projects. Follow README.md, "Linked Design projects".
+copera designs systems get <system> --json
+copera designs systems fork <system> --registry PATH --expected-revision N --title TITLE --json
+copera designs systems rollout <system> --registry PATH --json
+# After verifying the merged UI on a checked and pushed baseline
+copera designs systems save-from <design> --system <system> --expected-revision N --version VERSION_ID --name NAME --json
+# Preview again and apply only an approved selection and revision
+copera designs systems rollout <system> --registry PATH --apply --expected-revision N --design ID --json
+
 copera docs access <doc-id> --json
 copera docs participants add --doc <doc-id> --participant <id> --role editor --json
 copera docs participants set-role <participant-id> --doc <doc-id> --role commenter --json
