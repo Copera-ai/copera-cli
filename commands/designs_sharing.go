@@ -122,7 +122,7 @@ func newDesignParticipantsCmd(cli *CLI) *cobra.Command {
 func newDesignGeneralAccessCmd(cli *CLI) *cobra.Command {
 	var access, role string
 	var remove bool
-	cmd := &cobra.Command{Use: "general-access <id|url>", Short: "Set restricted access, or share with everyone in the workspace as viewers or editors.", Long: "Set restricted access, or share with everyone in the workspace as viewers or editors. Named participants keep their own roles; --remove-participants removes them. This does not unpublish the Design.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "general-access <id|url>", Short: "Set a Design's general access (restricted, or workspace as viewers or editors)", Long: "Set restricted access, or share with everyone in the workspace as viewers or editors. Named participants keep their own roles; --remove-participants removes them. This does not unpublish the Design.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		id, err := designID(args[0])
 		if err != nil {
 			return designUsageError(cli, err)
