@@ -55035,7 +55035,7 @@
           "public",
           "Public API Artifacts"
         ],
-        "description": "Returns the owner, the general access (only the people it is shared with, or everyone in the workspace with view rights), the people and teams it is shared with and their roles, and whether the Design is public. The public address is included only for a human token that holds access_public_sharing. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
+        "description": "Returns the owner, the general access (restricted or workspace with a viewer or editor role), the people and teams it is shared with and their roles, and whether the Design is public. The public address is included only for a human token that holds access_public_sharing. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
         "parameters": [
           {
             "schema": {
@@ -55639,7 +55639,7 @@
           "public",
           "Public API Artifacts"
         ],
-        "description": "restricted: only the owner and the participants see the Design. workspace: every internal member may view or edit it according to the workspace role. It needs a human token (a personal token of a person, or the hosted MCP). Named participants keep their roles unless removeParticipants is true. Already in the state asked for: 200 and nothing written. Nobody is notified, and the publication is never changed: unpublish separately. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
+        "description": "With restricted access, only the owner and named participants see the Design. Sending a role with restricted access returns 400 workspace_role_requires_workspace_audience. Workspace access requires a human token (personal token or hosted MCP) and gives every internal member the viewer or editor role. Editors can change the Design and ask AI to edit it. An omitted or null role keeps the current workspace role or defaults to viewer. Named participants keep their roles unless you set removeParticipants to true when sharing with the workspace. An unchanged request returns 200 without writing. Nobody is notified and the publication stays unchanged. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -55664,15 +55664,32 @@
                     ]
                   },
                   "role": {
-                    "type": "string",
-                    "enum": [
-                      "viewer",
-                      "editor"
-                    ],
-                    "description": "Only with access workspace: what every workspace member may do. Omitted keeps the current workspace role, or viewer."
+                    "description": "Workspace role. Omit it or send null to keep the current role, which defaults to viewer.",
+                    "anyOf": [
+                      {
+                        "description": "viewer reads the Design; editor also changes it",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "viewer"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "editor"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "removeParticipants": {
-                    "description": "Remove named participants when setting workspace access",
+                    "description": "Set to true to remove named participants when sharing with the workspace.",
                     "type": "boolean"
                   }
                 },
@@ -55702,7 +55719,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl -X PUT \"https://api.copera.app/public/v1/artifacts/64f7f77bcf86cd7994390113/general-access\" \\\n  -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"access\":\"workspace\",\"removeParticipants\":true}'"
+            "source": "curl -X PUT \"https://api.copera.app/public/v1/artifacts/64f7f77bcf86cd7994390113/general-access\" \\\n  -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"access\":\"workspace\",\"role\":\"editor\"}'"
           }
         ],
         "responses": {
@@ -57822,7 +57839,7 @@
           "public",
           "Public API Artifacts"
         ],
-        "description": "Removes a person or team from the Design. Removing the last one makes it private to the owner again. An id that is not a participant answers 400 NOT_FOUND with reason participant_not_found; your own id answers 400 cannot_change_self. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
+        "description": "Removes a person or team from the Design. Removing the last one makes a restricted Design private to the owner. Workspace access stays in place. An id that is not a participant answers 400 NOT_FOUND with reason participant_not_found; your own id answers 400 cannot_change_self. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
         "parameters": [
           {
             "schema": {
@@ -58438,7 +58455,7 @@
           "public",
           "Public API Artifacts"
         ],
-        "description": "Adds internal members and teams of the workspace with one role (viewer or editor), all or nothing: when any id is refused the answer is 400 with invalidParticipantIds and nothing is written. Guests, external users, AI agents, deactivated users, a team with any such member, yourself and the owner are refused; the workspace's everyone team answers reason use_general_access. Anyone already shared with keeps their role and is listed in alreadyParticipants: change a role with the participant route. A Design holds at most 100 participants. Nobody is notified. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
+        "description": "Adds internal members and teams of the workspace with one role (viewer or editor), all or nothing: when any id is refused the answer is 400 with invalidParticipantIds and nothing is written. Guests, external users, AI agents, deactivated users, a team with any such member, yourself and the owner are refused; the workspace's everyone team answers reason use_general_access. Anyone already shared with keeps their role and is listed in alreadyParticipants: change a role with the participant route. Workspace access stays in place. Each member gets the highest role granted directly, through a team or by the workspace. A Design holds at most 100 participants. Nobody is notified. Only the owner of the Design may call it: another member who can read it gets 403 with reason cannot_manage_access, anyone else 400 NOT_FOUND. Needs a token with the Designs permission, held by an internal member.",
         "requestBody": {
           "content": {
             "application/json": {
