@@ -120,9 +120,9 @@ func newDesignParticipantsCmd(cli *CLI) *cobra.Command {
 }
 
 func newDesignGeneralAccessCmd(cli *CLI) *cobra.Command {
-	var access string
+	var access, role string
 	var remove bool
-	cmd := &cobra.Command{Use: "general-access <id|url>", Short: "Set a Design's general access", Long: "Set restricted access or let everyone in the workspace view the Design. --remove-participants explicitly removes named participants when opening workspace access. This does not unpublish the Design.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "general-access <id|url>", Short: "Set restricted access, or share with everyone in the workspace as viewers or editors.", Long: "Set restricted access, or share with everyone in the workspace as viewers or editors. Named participants keep their own roles; --remove-participants removes them. This does not unpublish the Design.", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		id, err := designID(args[0])
 		if err != nil {
 			return designUsageError(cli, err)
@@ -130,17 +130,26 @@ func newDesignGeneralAccessCmd(cli *CLI) *cobra.Command {
 		if access != "restricted" && access != "workspace" {
 			return designUsageError(cli, fmt.Errorf("--access must be restricted or workspace"))
 		}
+		if cmd.Flags().Changed("role") {
+			if role != "viewer" && role != "editor" {
+				return designUsageError(cli, fmt.Errorf("--role must be viewer or editor"))
+			}
+			if access != "workspace" {
+				return designUsageError(cli, fmt.Errorf("--role requires --access workspace"))
+			}
+		}
 		client, _, err := requireAPIClient(cli)
 		if err != nil {
 			return err
 		}
-		out, err := client.ArtifactGeneralAccess(cmd.Context(), id, api.ArtifactGeneralAccessInput{Access: access, RemoveParticipants: remove})
+		out, err := client.ArtifactGeneralAccess(cmd.Context(), id, api.ArtifactGeneralAccessInput{Access: access, Role: role, RemoveParticipants: remove})
 		if err != nil {
 			return apiError(cli, err)
 		}
 		return printAccessView(cli, out)
 	}}
 	cmd.Flags().StringVar(&access, "access", "", "restricted or workspace")
+	cmd.Flags().StringVar(&role, "role", "", "viewer or editor; only with --access workspace; omitted keeps the current workspace role, or viewer")
 	cmd.Flags().BoolVar(&remove, "remove-participants", false, "Remove named participants when setting workspace access")
 	return cmd
 }

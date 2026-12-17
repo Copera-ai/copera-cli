@@ -24,6 +24,7 @@ type ArtifactParticipantRoleInput struct {
 
 type ArtifactGeneralAccessInput struct {
 	Access             string `json:"access"`
+	Role               string `json:"role,omitempty"`
 	RemoveParticipants bool   `json:"removeParticipants,omitempty"`
 }
 

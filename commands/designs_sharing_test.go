@@ -27,7 +27,8 @@ func TestDesignsSharingCommands(t *testing.T) {
 		{"add", "POST", "/participants", `{"participantIds":["` + designShareParticipant + `"],"role":"viewer"}`, []string{"participants", "add", artID, "--participant", designShareParticipant, "--role", "viewer"}},
 		{"set role", "PATCH", "/participant/" + designShareParticipant, `{"role":"editor"}`, []string{"participants", "set-role", artID, designShareParticipant, "--role", "editor"}},
 		{"remove", "DELETE", "/participant/" + designShareParticipant, "", []string{"participants", "remove", artID, designShareParticipant, "--force"}},
-		{"general", "PUT", "/general-access", `{"access":"workspace","removeParticipants":true}`, []string{"general-access", artID, "--access", "workspace", "--remove-participants"}},
+		{"general", "PUT", "/general-access", `{"access":"workspace","role":"editor"}`, []string{"general-access", artID, "--access", "workspace", "--role", "editor"}},
+		{"general without role", "PUT", "/general-access", `{"access":"workspace","removeParticipants":true}`, []string{"general-access", artID, "--access", "workspace", "--remove-participants"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := testutil.NewMockServer(t, testutil.MockRoutes{tc.method + " /artifacts/" + artID + tc.suffix: func(w http.ResponseWriter, r *http.Request) {
@@ -47,6 +48,16 @@ func TestDesignsSharingCommands(t *testing.T) {
 	}
 }
 
+func TestDesignsSharingWorkspaceRole(t *testing.T) {
+	srv := testutil.NewMockServer(t, testutil.MockRoutes{"GET /artifacts/" + artID + "/access": func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"generalAccess":{"access":"workspace","role":"editor"}}`)
+	}}.Handler())
+	setupHome(t, srv.URL)
+	result := testutil.RunCommand(t, []string{"designs", "access", artID, "--output", "plain"}, "")
+	require.Equal(t, 0, result.ExitCode, result.Stderr)
+	assert.Contains(t, result.Stdout, "Workspace role: editor")
+}
+
 func TestDesignsSharingConfirmAndErrors(t *testing.T) {
 	srv := testutil.NewMockServer(t, testutil.MockRoutes{"GET /artifacts/" + artID + "/access": func(w http.ResponseWriter, r *http.Request) {
 		testutil.RespondError(w, 403, "FORBIDDEN", "cannot manage access")
@@ -61,6 +72,12 @@ func TestDesignsSharingConfirmAndErrors(t *testing.T) {
 	assert.NotContains(t, result.Stderr, "Drive access")
 	result = testutil.RunCommand(t, []string{"designs", "participants", "add", artID, "--participant", designShareParticipant, "--role", "admin"}, "")
 	assert.Equal(t, 2, result.ExitCode)
+	result = testutil.RunCommand(t, []string{"designs", "general-access", artID, "--access", "workspace", "--role", "admin"}, "")
+	assert.Equal(t, 2, result.ExitCode)
+	assert.Contains(t, result.Stderr, "--role must be viewer or editor")
+	result = testutil.RunCommand(t, []string{"designs", "general-access", artID, "--access", "restricted", "--role", "editor"}, "")
+	assert.Equal(t, 2, result.ExitCode)
+	assert.Contains(t, result.Stderr, "--role requires --access workspace")
 }
 
 func TestDesignsPublicationCommands(t *testing.T) {
