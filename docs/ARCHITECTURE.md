@@ -177,7 +177,10 @@ schema.go     — schema <command>
 ### Sharing and publication commands
 
 Designs, Docs and Drive provide `access`, `participants add|set-role|remove` and
-`general-access`. Boards and Channels provide `access` and `participants set-role`,
+`general-access`. Designs accept `--role viewer|editor` only with `--access workspace`.
+The CLI omits an unspecified role so the server keeps the current workspace role
+or defaults to `viewer`. Named participants retain their roles unless removed
+with `--remove-participants`. Boards and Channels provide `access` and `participants set-role`,
 with optional `--role` on participant add. Commands use the API's access view and
 normal client exit-code mapping; `--json` preserves nullable roles. Resource
 permissions still apply; public publishing and links additionally require a human
