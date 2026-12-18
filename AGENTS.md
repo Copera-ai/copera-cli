@@ -339,9 +339,12 @@ Drive `new --type` accepts `word|excel|powerpoint|markdown|pdf`; `new`, `upload`
 An item created inside a shared folder inherits sharing; failed multipart uploads
 are aborted. `docs generate --data` accepts `parentId` and `disk: "workspace"` when
 `saveToDrive: true`. Board add with a role also re-roles existing participants;
-channel add preserves existing roles. General access uses `restricted|workspace`;
-Designs have no general-access role, Docs accept `viewer|commenter|editor`, Drive
-accepts `viewer|editor`. Everyone in the workspace is the main team from
+channel add preserves existing roles. General access uses `restricted|workspace`.
+Designs accept `--role viewer|editor` only with `--access workspace`. Omitting it
+keeps the current workspace role or defaults to `viewer`. Named participants keep
+their roles unless you pass `--remove-participants`. Docs accept
+`viewer|commenter|editor` and Drive accepts `viewer|editor`.
+Everyone in the workspace is the main team from
 `workspace teams` (`main: true`); Boards and Channels have no general-access command.
 
 ### Building an Artifact as a Real App

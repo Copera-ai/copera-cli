@@ -461,13 +461,18 @@ copera designs access <id|url>
 copera designs participants add <id|url> --participant <user-or-team-id> --role viewer
 copera designs participants set-role <id|url> <participant-id> --role editor
 copera designs participants remove <id|url> <participant-id> --force
-copera designs general-access <id|url> --access workspace --remove-participants
+copera designs general-access <id|url> --access workspace --role editor
 copera designs publication <id|url>
 copera designs publish <id|url> --yes
 copera designs unpublish <id|url> --force
 copera designs pages list [id|url]
 copera designs pages rename [id|url] --page '<page-id>=New title' --page '<other-page-id>=Other title'
 ```
+
+With `--access workspace`, `--role editor` lets every internal workspace member
+edit the Design and ask AI to change it. Use `--role viewer` for view-only access.
+Omitting `--role` keeps the current workspace role or defaults to `viewer`.
+Named participants keep their own roles unless you pass `--remove-participants`.
 
 Public publishing and links require a human token with `access_public_sharing`
 in addition to the resource permission. `publish` and `public-link enable` prompt in a terminal;

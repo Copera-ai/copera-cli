@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	sharedSkillDigest  = "4cc84ad2f76b1278ca8e54ff20d38a6dab55fe1d8b66e5d9ceed7b5ee64f73b6"
-	claudeSkillDigest  = "63a1c8a883190c1b7f234f9859b5382a207f1e67510823eda01da544cfacbc19"
+	sharedSkillDigest  = "9b49b6eb8b763a037e8feefb0928d134fd0eda34764be20a3ac37dc96d7f7ae9"
+	claudeSkillDigest  = "277b5a7183d1248597b2f9fecf021eb4ae93b42bcd49c48b58be62f7730f128a"
 	claudeAllowedTools = "allowed-tools: Bash(copera auth status *) Bash(copera designs check *) Bash(copera designs status *) Bash(copera designs diff *) Bash(copera designs log *) Bash(copera designs list *) Bash(copera designs get *) Bash(copera designs versions *) Bash(copera designs guide *) Bash(copera designs screenshot *)"
 	codexRules         = `prefix_rule(pattern=["copera", "auth", "status"], decision="allow")
 prefix_rule(pattern=["copera", "designs", "check"], decision="allow")
