@@ -137,6 +137,7 @@ Each file maps to a command group and follows this structure:
 root.go       — root command, global flags (--token, --profile, --output, --json, --quiet, --no-input)
 auth.go       — auth login|status|logout
 connect.go    — connect [<tool>|--list], disconnect <tool>
+calls.go      — call say|wait|end|replies|status, notify, away (calls_session.go: the call itself, calls_hook.go: stop hook, calls_setup.go: setup)
 docs.go       — docs tree|list|search|get|update
 send.go       — send message
 boards.go     — boards list|get  (alias: bases)
@@ -302,6 +303,7 @@ Exit codes:
 | 4 | Auth failure / permission denied |
 | 5 | Conflict (resource exists) |
 | 6 | Rate limit exceeded |
+| 10–13 | How a `copera call` went: not reached, hung up, silence, still pending |
 
 ---
 
