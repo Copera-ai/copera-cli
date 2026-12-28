@@ -75,6 +75,7 @@ terminal. The noninteractive error gives the exact command when elevation is nee
 
 ### Unreleased
 
+- Say "call me when you are done" to Claude Code, Codex or Gemini CLI and Copera rings you: `copera call setup claude`. See [Calls from your coding tools](#calls-from-your-coding-tools).
 - Update an existing Design system from a pinned version with `systems save-from --system --expected-revision`. Use `systems fork` for the entire project and `systems rollout` to [preview and apply changes to linked drafts](#linked-design-projects).
 
 ### What's new in 0.22.0
@@ -211,6 +212,59 @@ Writes are limited to those files and the ownership record at
 `~/.copera/connect.json`, all separate from the tools' settings files.
 Disconnect removes tracked files whose contents still match the record, keeping
 the shared skills until the last tool disconnects.
+
+### Calls from your coding tools
+
+```bash
+copera call setup claude        # or codex, gemini; shows what it writes, then asks
+copera call setup claude --print
+copera call setup claude --remove
+```
+
+Then start a new session, give it work and say "call me when you are done".
+Copera rings you, reads the message to you and gives your spoken answer to the
+tool. If you do not pick up, the message waits for you in the CLI chat, and the
+tool gets the answer you type there.
+
+Setup writes a short paragraph into the tool's instructions file, the
+permission to run `copera call` without asking, and a stop hook. It leaves the
+rest of those files as they are. Codex skips the hook until you trust it once
+under `/hooks`. For any other tool that can run a command, copy the paragraph
+that `--print` shows into its instructions file.
+
+```bash
+copera away on                  # ring me whenever one of these tools stops
+copera away off                 # ring me only when I ask for it (default)
+copera away status
+```
+
+The commands the tools use:
+
+```bash
+copera call say "<text>" [--reason TEXT] [--wait 100]   # ring, speak, print the answer
+copera call wait [--wait 100]                           # keep listening
+copera call end ["<goodbye>"]
+copera call replies [--wait 0]                          # answers you gave later
+copera call status
+copera call hook --format claude|codex|gemini           # the stop hook
+copera notify "<text>"                                  # a message, no ring
+```
+
+stdout carries only your words. The exit code says how it went:
+
+| Code | Meaning |
+|---|---|
+| `0` | You answered, or the call ended. |
+| `10` | Not reached: `no_answer`, `declined`, `quiet_hours`, `busy` or `disabled`. The message waits for you. |
+| `11` | You hung up. |
+| `12` | You picked up and said nothing. |
+| `13` | No answer to this message yet: it still rings, or you are thinking. The tool runs `copera call wait`. |
+
+Calls need a personal token with the Notifications permission. They only ever
+ring the owner of that token. It comes from your home folder or
+`COPERA_CLI_AUTH_TOKEN`: the call commands ignore the `.copera.toml` of a
+project, because tools run them without asking you. To switch them off, open AI Settings, Voice in
+Copera and turn off "Outside tools (Copera CLI)".
 
 ### Agents
 
@@ -951,7 +1005,8 @@ The CLI is designed to work well in scripts and agent workflows:
 - `--quiet` / `-q` suppresses informational messages.
 - Errors are emitted on stderr as structured JSON.
 - Exit codes are stable: `0=ok`, `1=error`, `2=usage`, `3=not found`,
-  `4=auth`, `5=conflict`, `6=rate limited`.
+  `4=auth`, `5=conflict`, `6=rate limited`. `copera call` adds
+  [`10` to `13`](#calls-from-your-coding-tools).
 - `--no-input` and `CI=true` disable interactive prompts.
 
 Example structured error:
@@ -968,6 +1023,7 @@ Example structured error:
 | `COPERA_PROFILE` | Active config profile name. |
 | `COPERA_NO_UPDATE_CHECK` | Set to `1` to disable background version checks. |
 | `COPERA_SANDBOX` | Set to `1` to use the dev API. |
+| `COPERA_CALLER_NAME`, `COPERA_CALLER_ABOUT`, `COPERA_CALLER_SESSION` | Who `copera call` says is calling, about what, and the ID that groups the commands of one session. |
 | `CI` | Set to `true` to disable prompts and update checks. |
 | `NO_COLOR` | Disable ANSI color output. |
 

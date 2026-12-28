@@ -178,11 +178,20 @@ func writeConnectFile(root *os.Root, rel string, data []byte) error {
 	}
 	defer dir.Close()
 	temp := ".copera-connect-" + rand.Text()
-	f, err := dir.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	previous, statErr := root.Stat(rel)
+	mode := fs.FileMode(0o644)
+	if statErr == nil {
+		mode = 0o600
+	}
+	f, err := dir.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if err != nil {
 		return err
 	}
 	defer dir.Remove(temp)
+	if statErr == nil {
+		// A private file, such as a settings file with keys, stays private.
+		_ = f.Chmod(previous.Mode().Perm())
+	}
 	_, writeErr := f.Write(data)
 	if err := errors.Join(writeErr, f.Close()); err != nil {
 		return err

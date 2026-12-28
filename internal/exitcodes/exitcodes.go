@@ -11,6 +11,13 @@ const (
 	AuthFailure = 4
 	Conflict    = 5
 	RateLimit   = 6
+
+	// How a call to a person went (copera call). The status in the output says
+	// more: no_answer, declined, quiet_hours, busy or disabled for NotReached.
+	NotReached = 10 // the person did not pick up; the message waits for them
+	HungUp     = 11 // the person hung up
+	Silence    = 12 // the person picked up and said nothing
+	Pending    = 13 // still in line, ringing or thinking; run copera call wait
 )
 
 // ExitError wraps an error with a semantic exit code. Commands return this;

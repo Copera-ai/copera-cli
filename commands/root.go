@@ -28,6 +28,7 @@ type CLI struct {
 	Stdin      io.Reader
 	CacheStore cache.Store // nil = use disk (default); set to MemStore in tests
 	homeDir    string
+	configDir  string // where to look for project config files; "" = the working directory
 
 	flags struct {
 		token   string
@@ -52,6 +53,7 @@ func (c *CLI) LoadConfig() (*config.Config, error) {
 		FlagProfile: c.flags.profile,
 		FlagToken:   c.flags.token,
 		HomeDir:     c.homeDir,
+		CWD:         c.configDir,
 	})
 }
 
@@ -123,6 +125,9 @@ Documentation: https://developers.copera.ai/`,
 		newMeetingNotesCmd(cli),
 		newSearchCmd(cli),
 		newNotificationsCmd(cli),
+		newCallCmd(cli),
+		newNotifyCmd(cli),
+		newAwayCmd(cli),
 		newCacheCmd(cli),
 		newUpdateCmd(cli),
 	)

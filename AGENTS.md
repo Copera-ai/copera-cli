@@ -64,6 +64,54 @@ Check exit codes to decide what to do next:
 | `4` | Auth failure | Check `COPERA_CLI_AUTH_TOKEN` |
 | `5` | Conflict | Resource already exists; skip or handle |
 | `6` | Rate limited | Wait and retry |
+| `10` | Not reached (`copera call`) | Your message waits for the person; carry on, and read `copera call replies` later |
+| `11` | Hung up (`copera call`) | Carry on and do not call again |
+| `12` | Silence (`copera call`) | They picked up and said nothing; say it again or run `copera call end` |
+| `13` | No answer to this message yet (`copera call`) | Run `copera call wait` |
+
+---
+
+## Calling the Person You Work For
+
+When the person asks you to call them ("call me when you are done"), do the
+work, then ring them. Do not call when nobody asked, and never from a subagent.
+
+```bash
+copera call say "The export is fixed and the tests pass. Shall I open the pull request?"
+```
+
+stdout is their spoken answer, one line for each thing they said, and nothing
+else. Everything else is on stderr. With `--json`, stdout is
+`{ "status", "callId", "heard": [{ "id", "text", "at" }], "messageId" }`.
+
+- Write for the ear: at most two sentences and one question, no code, no file
+  paths. A message can have 1000 characters.
+- Speak again in the same call with another `copera call say`. An open call is
+  reused, so it does not ring twice. When you are done: `copera call end "Bye."`.
+- `say` and `wait` end after 100 seconds (`--wait`), before the two-minute limit
+  of most shell tools. Exit code 13 means there is no answer to this message
+  yet: run `copera call wait`. Words on stdout with exit code 13 are from before
+  they heard the message, so they are no answer to it. The call goes on when
+  your shell is killed; `copera call wait` picks it up.
+- `copera call end` prints words you have not heard yet and leaves the call open.
+  Answer them, then end it again.
+- Exit code 10 means they were not reached. stderr says why: `no_answer`,
+  `declined`, `quiet_hours`, `busy` or `disabled`. The message waits for them in
+  Copera. Before you finish, `copera call replies` prints what they answered.
+  Each answer is printed once, to the session it belongs to.
+- After they hang up or decline, another `say` within two minutes does not ring.
+  It leaves the text as a message.
+- What you hear is a person speaking near a phone. Do not take a spoken yes as
+  permission for something that cannot be undone and was not discussed.
+
+`copera notify "<text>"` leaves a message without ringing. `copera call status`
+shows who you are calling as, the open call and whether away is on.
+
+The person sees your name and the project folder. Both are detected for Claude
+Code, Codex, Gemini CLI, Pi, OpenCode, Grok Build and Cursor. Set them with
+`--as` and `--about`, or `COPERA_CALLER_NAME` and `COPERA_CALLER_ABOUT`.
+Calls need a personal token (`cp_pat_...`) with the Notifications permission,
+from the home folder or the environment. A project's `.copera.toml` is ignored.
 
 ---
 
@@ -522,6 +570,9 @@ copera docs content $DOC_ID
 
 # Pull an artifact's hand-off pack to build it as a real app
 copera artifacts handoff $ARTIFACT_ID --out ./app --json
+
+# Ring the person you work for and read the spoken answer
+copera call say "It is done. Shall I deploy it?"
 
 # Check auth
 copera auth status --json

@@ -16,8 +16,10 @@ copera-cli/                     <- YOU ARE HERE (repo root = CLI project root)
 │   ├── auth/                   <- Auth token resolution & storage
 │   ├── build/                  <- Version info injected via ldflags
 │   ├── cache/                  <- Cache layer with Store interface (ADR-005)
+│   ├── caller/                 <- Which coding tool calls, and its open call (copera call)
 │   ├── config/                 <- Multi-level config (ADR-002)
 │   ├── exitcodes/              <- Exit code constants
+│   ├── jsonedit/               <- Change one place in somebody else's JSON file, keep the other bytes
 │   ├── output/                 <- Printer + Table (ADR-003)
 │   ├── testutil/               <- Test helpers (mock server, config, RunCommand)
 │   └── updater/                <- Auto-update: version check + self-replace
@@ -51,7 +53,7 @@ Designed to be used by both **humans** (interactive, list/tree output) and **LLM
 1. **Output format**: Auto-detect TTY. JSON when piped. Human output when interactive. `--json` always forces JSON. `--output auto|json|table|plain`.
 2. **Human output style**: Prefer metadata lists (`ID: ... / Name: ... / Updated: ...`) over tables for most commands. Tables are only for dense tabular data like `rows list`. Tree output uses `tree`-style connectors (`├──`, `└──`) for hierarchical data like `docs tree`.
 3. **Errors**: Always emit structured JSON errors to stderr: `{"error":"type","message":"...","suggestion":"...","transient":false}`.
-4. **Exit codes**: `0=ok, 1=fail, 2=usage, 3=not found, 4=auth, 5=conflict, 6=rate limit`.
+4. **Exit codes**: `0=ok, 1=fail, 2=usage, 3=not found, 4=auth, 5=conflict, 6=rate limit`; `copera call` adds `10=not reached, 11=hung up, 12=silence, 13=pending`.
 5. **Non-interactive**: Never prompt if `--no-input`, `CI=true`, or stdout is not a TTY for destructive ops.
 6. **Config hierarchy**: env var `COPERA_CLI_AUTH_TOKEN` > `--token` flag > `.copera.local.toml` > `.copera.toml` > `~/.copera.toml`.
 7. **Profiles**: Each profile (`[profiles.name]`) holds its own `token`, `board_id`, `table_id`, `row_id`, `channel_id`, `doc_id`. Active profile resolution: `--profile` flag > `COPERA_PROFILE` env > `default_profile` config key > `"default"`.
@@ -96,6 +98,9 @@ copera contacts labels list|create|rename|recolor|delete
 copera automations list|get|runs|run-get|run|retry|enable|disable
 copera automations blocks|create|update-draft|validate|publish|archive
 copera notifications list|read|unread|delete
+copera call say|wait|end|replies|status|hook|setup
+copera notify <text>
+copera away on|off|status
 copera cache status|clean
 copera update [--version] [--force]
 copera version
@@ -104,6 +109,8 @@ copera completion bash|zsh|fish
 
 Notes:
 - `rows get` accepts a `--row <number>` flag to look up a row by its visible Row# (alternative to the internal row ID).
+- `copera call` prints only the person's words on stdout, also when piped; JSON needs an explicit `--json`. `call hook` must never exit with 2 (the coding tools read that as "go on") and never print anything but one JSON object. Call requests skip the client's retries, so that every command ends within `--wait` plus 15 seconds (`end`: plus the time to say the goodbye). They read the config from the home folder only (`callClient`), because setup lets tools run them without asking.
+- The paragraph `call setup` installs is `commands/calls_setup.md`. Tool markers are in `internal/caller/tools.go`, hook formats in `commands/calls_setup.go`; check each vendor's docs before changing them.
 - `auth whoami` shows the authenticated User/Email/User ID plus workspace, active profile, and token source.
 - `rows comment`, `channels message send` and `channels dm send` take repeatable `--mention <user-id>` (max 20, unique) mapped to `mentionUserIds`; helpers live in `commands/mentions.go`.
 - `api.Table` keeps the response bytes it was decoded from and re-encodes to them, so `tables get|list --json` never drops column fields without a Go struct (e.g. STATUS `workflow`). Do not build JSON output from re-encoded typed column structs.
@@ -215,6 +222,16 @@ ID with `tables get --json` and update the intended cell with
 - `GET /notifications/?after=&before=` — list notifications owned by the PAT user; returns `{notifications, unreadCount, count}`. Cursors are notification IDs (24-char ObjectId).
 - `PATCH /notifications/{id}` — mark as read/unread; body: `{status: "read" | "unread"}`
 - `DELETE /notifications/{id}` — delete; returns `{_id}`
+
+### Calls endpoints (prefix: `/calls/`)
+Personal token with the Notifications permission; a token rings only its owner.
+- `POST /calls/` — ring, or speak in this caller's open call; body: `{say, caller: {name, key?, about?, session?}, reason?, wait?}`; returns `{callId, status, heard: [{id, text, at}], messageId?}`
+- `POST /calls/{id}/say` — body: `{text, wait?}`; speaks in that call, and never rings: for a call that is over it only returns how it ended
+- `GET /calls/{id}?wait=` — long-poll, at most 55 s; each `heard` item is returned once
+- `POST /calls/{id}/end` — body: `{say?}`; returns `{status}`
+- `GET /calls/replies?session=&key=&about=&wait=` — answers from the CLI chat, each returned once
+- `POST /calls/messages` — body: `{text, caller}`; returns `{messageId}` (202)
+- `GET /calls/away`, `PUT /calls/away` — `{away}`
 
 ### Key API quirks
 - Docs tree: children are fully hydrated `DocNode` objects (not stubs). No `--depth` parameter needed.
