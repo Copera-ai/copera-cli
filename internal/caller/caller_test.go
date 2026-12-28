@@ -108,6 +108,32 @@ func TestOldOrBrokenStateIsForgotten(t *testing.T) {
 	assert.Empty(t, loadState("s", "").CallID)
 }
 
+func TestStateOfSomebodyElseIsNotRead(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("every user has a temp folder of their own")
+	}
+	isolate(t)
+	elsewhere := t.TempDir()
+	planted := loadState("s", "")
+	require.NoError(t, os.WriteFile(filepath.Join(elsewhere, filepath.Base(planted.path)),
+		[]byte(`{"closedAs":"hung_up","closedAt":"`+time.Now().Format(time.RFC3339)+`","savedAt":"`+time.Now().Format(time.RFC3339)+`"}`), 0o600))
+	require.NoError(t, os.Symlink(elsewhere, stateDir()))
+	state := loadState("s", "")
+	assert.Empty(t, state.ClosedAs)
+	assert.ErrorContains(t, state.Remember("call1", "ringing", true), "belongs to somebody else")
+
+	// The same file in a folder of our own counts.
+	require.NoError(t, os.Remove(stateDir()))
+	require.NoError(t, os.Rename(elsewhere, stateDir()))
+	assert.Equal(t, "hung_up", loadState("s", "").ClosedAs)
+
+	if os.Getuid() != 0 {
+		root, err := os.Lstat("/")
+		require.NoError(t, err)
+		assert.False(t, ownedByUser(root))
+	}
+}
+
 func TestOwnerOutlivesTheShell(t *testing.T) {
 	chain := ancestors()
 	require.NotEmpty(t, chain)

@@ -27,8 +27,10 @@ type callServer struct {
 	script   []map[string]any
 	replies  [][]map[string]any
 	away     bool
-	refuse   int           // answer everything with this status
-	hiccups  int           // answer this many polls with a gateway error
+	refuse   int // answer everything with this status
+	hiccups  int // answer this many polls with a gateway error
+	lost     int // the same, but only during the goodbye
+	ending   bool
 	full     bool          // refuse new calls
 	slow     time.Duration // before an answer to a poll
 	requests []callRequest
@@ -67,6 +69,12 @@ func (s *callServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.refuse != 0 {
 		w.Header().Set("Retry-After", "480")
 		testutil.RespondError(w, s.refuse, "X", "no")
+		return
+	}
+	s.ending = s.ending || request.Path == "POST /calls/"+callID+"/end"
+	if s.lost > 0 && s.ending && request.Path == "GET /calls/"+callID {
+		s.lost--
+		testutil.RespondError(w, 502, "X", "bad gateway")
 		return
 	}
 	if s.hiccups > 0 && strings.HasPrefix(request.Path, "GET /calls/"+callID) {
@@ -331,6 +339,29 @@ func TestCallEnd_HearsTheLastWordsAfterASilence(t *testing.T) {
 	res := testutil.RunCommand(t, []string{"call", "end", "--session", "s"}, "")
 	assert.Equal(t, 0, res.ExitCode, res.Stderr)
 	assert.Equal(t, "Wait, do not merge it!\n", res.Stdout)
+}
+
+func TestCallEnd_KeepsTheLastWordsThroughALostConnection(t *testing.T) {
+	server := &callServer{}
+	setupCalls(t, server)
+	_, state := caller.Open(caller.Flags{Session: "s"}, nil, "")
+	end := func(lost int) testutil.Result {
+		server.lost, server.ending = lost, false
+		server.script = []map[string]any{at("answered"), at("ended", "Wait, do not merge it!")}
+		require.NoError(t, state.Remember(callID, "answered", true))
+		return testutil.RunCommand(t, []string{"call", "end", "--session", "s"}, "")
+	}
+	res := end(2)
+	assert.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Equal(t, "Wait, do not merge it!\n", res.Stdout)
+
+	// It does not come back in time: the next command gets the words.
+	res = end(100)
+	assert.Equal(t, 1, res.ExitCode)
+	assert.Contains(t, res.Stderr, "problem at the moment")
+	server.lost = 0
+	res = testutil.RunCommand(t, []string{"call", "wait", "--session", "s"}, "")
+	assert.Equal(t, "Wait, do not merge it!\n", res.Stdout, res.Stderr)
 }
 
 func TestCall_AProjectCannotTakeTheToken(t *testing.T) {
@@ -753,8 +784,17 @@ func TestCallSetup_KnowsAnEditedHook(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(edited), 0o600))
 	require.Equal(t, 0, setup(t, "claude", "--yes").ExitCode)
 	assert.Equal(t, edited, read(t, path))
-	require.Equal(t, 0, setup(t, "claude", "--remove", "--yes").ExitCode)
+	res := setup(t, "claude", "--remove", "--yes", "--output", "plain")
+	require.Equal(t, 0, res.ExitCode, res.Stderr)
+	assert.Contains(t, res.Stdout, "/opt/copera --profile work call hook --format claude", "it shows what goes out")
+	assert.Contains(t, res.Stdout, `permissions.allow: "Bash(copera call *)"`)
 	assert.Equal(t, someoneElsesSettings, read(t, path))
+
+	// Without the permission, it does not say that one goes out.
+	require.Equal(t, 0, setup(t, "claude", "--yes").ExitCode)
+	without := strings.Replace(read(t, path), `"Bash(copera call *)"`, `"Bash(cat *)"`, 1)
+	require.NoError(t, os.WriteFile(path, []byte(without), 0o600))
+	assert.NotContains(t, setup(t, "claude", "--remove", "--print").Stdout, "permissions.allow")
 }
 
 func TestCallSetup_AfterThePersonChangedTheFiles(t *testing.T) {

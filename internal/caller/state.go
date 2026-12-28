@@ -41,8 +41,9 @@ func loadState(session, project string) *State {
 	}
 	sum := sha256.Sum256([]byte(id))
 	state := &State{path: filepath.Join(stateDir(), hex.EncodeToString(sum[:12])+".json")}
-	if data, err := os.ReadFile(state.path); err == nil {
-		if json.Unmarshal(data, state) != nil || time.Since(state.SavedAt) > stateLifetime {
+	if ownDir(filepath.Dir(state.path)) {
+		data, err := os.ReadFile(state.path)
+		if err == nil && (json.Unmarshal(data, state) != nil || time.Since(state.SavedAt) > stateLifetime) {
 			*state = State{path: state.path}
 		}
 	}
@@ -58,6 +59,13 @@ func loadState(session, project string) *State {
 // stateDir is per user, because the temp folder can be shared.
 func stateDir() string {
 	return filepath.Join(os.TempDir(), fmt.Sprintf("copera-calls-%d", os.Getuid()))
+}
+
+// ownDir reports whether dir is a folder of this user, and no link to one. In a
+// shared temp folder, somebody else could have made it first.
+func ownDir(dir string) bool {
+	info, err := os.Lstat(dir)
+	return err == nil && info.IsDir() && ownedByUser(info)
 }
 
 // Remember notes how the call stands, for the next command.
@@ -83,7 +91,9 @@ func (s *State) Save() error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	// Fails when the folder belongs to somebody else.
+	if !ownDir(dir) {
+		return fmt.Errorf("%s belongs to somebody else", dir)
+	}
 	if err := os.Chmod(dir, 0o700); err != nil {
 		return err
 	}

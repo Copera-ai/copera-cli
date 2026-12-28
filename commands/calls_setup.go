@@ -150,7 +150,11 @@ func newCallSetupCmd(cli *CLI) *cobra.Command {
   3. a stop hook, which rings only while 'copera away on'
 
 It shows everything first and asks. It changes nothing else in those files, and
-a second run adds nothing. --remove takes all of it out again.`,
+a second run adds nothing.
+
+--remove takes everything about Copera calls out again, also a hook or a
+permission for 'copera call' that you edited or wrote yourself. It shows them
+first, as they stand in your files, and asks.`,
 		Args: callArgs(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			tool, err := findCallTool(args[0])
@@ -305,7 +309,7 @@ func (t *callTool) plan(home string, remove bool) ([]callSetupFile, error) {
 	}
 	var files []callSetupFile
 	var problem error
-	add := func(name string, text []string, change func(path string, text []byte) ([]byte, error)) {
+	add := func(name string, text []string, change func(file *callSetupFile) ([]byte, error)) {
 		file := callSetupFile{Path: name, Text: text}
 		path, err := realPath(name)
 		if err == nil {
@@ -313,7 +317,7 @@ func (t *callTool) plan(home string, remove bool) ([]callSetupFile, error) {
 			file.before, err = readConnectFile(home, path)
 		}
 		if err == nil {
-			file.after, err = change(path, file.before)
+			file.after, err = change(&file)
 		}
 		// A file with nothing else in it goes away, unless a link points to it.
 		if rest := string(bytes.TrimSpace(file.after)); remove && file.changes() && path == name && (rest == "" || rest == "{}") {
@@ -340,16 +344,16 @@ func (t *callTool) plan(home string, remove bool) ([]callSetupFile, error) {
 
 	block := callBlockStart + "\n" + callInstructions + callBlockEnd + "\n"
 	for _, name := range t.instructionFiles(dir, remove) {
-		shown := []string{block}
-		add(name, shown, func(path string, text []byte) ([]byte, error) {
-			if remove && t.sharesInstructions(home, path) {
+		add(name, []string{block}, func(file *callSetupFile) ([]byte, error) {
+			text := file.before
+			if remove && t.sharesInstructions(home, file.Path) {
 				return text, nil
 			}
 			after, err := changeBlock(text, block, remove)
 			if remove && err == nil && len(after) < len(text) {
 				// What goes out is what stands there, with the person's own edits.
 				start, end := bytes.Index(text, []byte(callBlockStart)), bytes.Index(text, []byte(callBlockEnd))
-				shown[0] = string(text[start : end+len(callBlockEnd)])
+				file.Text = []string{string(text[start : end+len(callBlockEnd)])}
 			}
 			return after, err
 		})
@@ -359,12 +363,20 @@ func (t *callTool) plan(home string, remove bool) ([]callSetupFile, error) {
 	if t.allow != "" {
 		shown = append([]string{"permissions.allow: " + pretty(t.allow)}, shown...)
 	}
-	add(filepath.Join(dir, t.settings), shown, func(_ string, text []byte) ([]byte, error) {
-		return t.changeSettings(text, remove)
+	add(filepath.Join(dir, t.settings), shown, func(file *callSetupFile) ([]byte, error) {
+		if !remove {
+			return t.addSettings(file.before)
+		}
+		after, removed, err := t.removeSettings(file.before)
+		if len(removed) > 0 {
+			file.Text = removed
+		}
+		return after, err
 	})
 
 	if t.rulePath != "" {
-		add(filepath.Join(dir, t.rulePath), []string{t.rule}, func(_ string, text []byte) ([]byte, error) {
+		add(filepath.Join(dir, t.rulePath), []string{t.rule}, func(file *callSetupFile) ([]byte, error) {
+			text := file.before
 			switch there := bytes.Contains(text, []byte(t.rule)); {
 			case remove && there:
 				// The person may have added rules of their own.
@@ -380,19 +392,34 @@ func (t *callTool) plan(home string, remove bool) ([]callSetupFile, error) {
 	return files, problem
 }
 
-func (t *callTool) changeSettings(text []byte, remove bool) ([]byte, error) {
-	var err error
-	if remove {
-		if text, err = jsonedit.Remove(text, t.isHook, t.hookPath()...); err != nil {
-			return nil, plainJSON(err)
-		}
-		if t.allow != "" {
-			if text, err = jsonedit.Remove(text, t.isRule, "permissions", "allow"); err != nil {
-				return nil, plainJSON(err)
+// removeSettings also returns what it took out, as it stood in the file: the
+// person may have edited it, or written it in the first place.
+func (t *callTool) removeSettings(text []byte) (after []byte, removed []string, err error) {
+	take := func(match func(json.RawMessage) bool, path ...string) error {
+		name := strings.Join(path[:2], ".") + ": "
+		after, err = jsonedit.Remove(after, func(raw json.RawMessage) bool {
+			if !match(raw) {
+				return false
 			}
-		}
-		return text, nil
+			removed = append(removed, name+string(raw))
+			return true
+		}, path...)
+		return err
 	}
+	after = text
+	if t.allow != "" {
+		if err = take(t.isRule, "permissions", "allow"); err != nil {
+			return nil, nil, plainJSON(err)
+		}
+	}
+	if err = take(t.isHook, t.hookPath()...); err != nil {
+		return nil, nil, plainJSON(err)
+	}
+	return after, removed, nil
+}
+
+func (t *callTool) addSettings(text []byte) ([]byte, error) {
+	var err error
 	if t.allow != "" && !jsonedit.Has(text, t.isRule, "permissions", "allow") {
 		if text, err = jsonedit.Append(text, t.allow, "permissions", "allow"); err != nil {
 			return nil, plainJSON(err)

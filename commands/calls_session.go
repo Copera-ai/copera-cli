@@ -139,28 +139,33 @@ func (s *callSession) sayInLastCall(ctx context.Context, text string) (call *api
 // hangUp ends the call and returns it with what the person said meanwhile. The
 // server says the goodbye first, and the person can still talk until then. Its
 // status is "ended" from the start of the goodbye, so only time tells when it is
-// over.
+// over. Until then the call stays saved: after a lost connection, the next
+// command still gets their last words.
 func (s *callSession) hangUp(ctx context.Context, goodbye string) (*api.Call, error) {
 	call := &api.Call{CallID: s.state.CallID}
 	var err error
 	if call.Status, err = s.client.CallEnd(ctx, call.CallID, goodbye); err != nil {
 		return nil, err
 	}
-	s.remember(call)
 	deadline := time.Now().Add(callGoodbye + speakTime(goodbye))
 	for call.Status == "ended" && len(call.Heard) == 0 && time.Now().Before(deadline) {
 		asked := time.Now()
 		last, err := s.client.CallPoll(ctx, call.CallID, pollSeconds(deadline))
 		if err != nil {
-			break
-		}
-		if call.Heard = last.Heard; last.Status == "hung_up" {
+			if s.forgetMissing(err) {
+				break
+			}
+			if !callRetryable(ctx, err) || time.Until(deadline) < callRetryPause {
+				return nil, err
+			}
+		} else if call.Heard = last.Heard; last.Status == "hung_up" {
 			break
 		}
 		if len(call.Heard) == 0 {
 			pauseAfter(ctx, asked, deadline)
 		}
 	}
+	s.remember(call)
 	return call, nil
 }
 

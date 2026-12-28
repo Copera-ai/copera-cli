@@ -1,6 +1,7 @@
 package caller
 
 import (
+	"os"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -20,3 +21,6 @@ func inspect(pid int) (parent int, name string, ok bool) {
 	}
 	return 0, "", false
 }
+
+// ownedByUser: on Windows every user has a temp folder of their own.
+func ownedByUser(os.FileInfo) bool { return true }

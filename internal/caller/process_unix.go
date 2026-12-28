@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 // inspect reads a process from /proc, or asks ps where there is no /proc.
@@ -34,4 +35,9 @@ func inspect(pid int) (parent int, name string, ok bool) {
 	before, after, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
 	parent, err = strconv.Atoi(before)
 	return parent, filepath.Base(strings.TrimSpace(after)), err == nil
+}
+
+func ownedByUser(info os.FileInfo) bool {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(stat.Uid) == os.Getuid()
 }
